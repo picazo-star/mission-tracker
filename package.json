@@ -8,7 +8,8 @@
   },
   "scripts": {
     "start": "node src/index.js",
-    "flop": "node src/index.js flop"
+    "flop": "node src/index.js flop",
+    "kgiwa": "node src/index.js kgiwa"
   },
   "engines": {
     "node": ">=18"
