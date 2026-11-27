@@ -4,6 +4,7 @@
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
+import { tzeroStatus, formatTzeroStatus } from "./tzero.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
 
@@ -19,10 +20,17 @@ if (cmd === "kgiwa") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "tzero") {
+  const s = await tzeroStatus();
+  console.log(formatTzeroStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 console.log(`mission-tracker v0.1.0
 Pemakaian: node src/index.js <perintah>
 
 Perintah:
   flop   Status FLOP testnet (blok + faucet)
   kgiwa  Status KGIWA (rank/volume/poin)
+  tzero  Status Tzero (poin + nilai T0)
   help   Bantuan ini`);

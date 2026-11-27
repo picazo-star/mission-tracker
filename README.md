@@ -10,19 +10,25 @@ dashboard.
   activation/voucher block.
 - **KGIWA** — rank, volume, dan estimasi poin di launchpad GIWA Sepolia
   (agregasi event Trade on-chain; snapshot 31 Des 2026).
-- Tzero, Aura, dan lainnya menyusul sebagai modul terpisah.
+- **Tzero** — saldo T0, nilai tukarnya ke ETH (quote router launchpad), dan
+  poin Season 0 via API resmi (API poin mati sejak 19 Nov 2026, jadi poin
+  dilaporkan "tidak tersedia" sampai API pulih; status on-chain tetap jalan).
+- Aura, dan lainnya menyusul sebagai modul terpisah.
 
 ## Cara pakai
 
 ```sh
 node src/index.js flop
 node src/index.js kgiwa
+node src/index.js tzero
 ```
 
 Perintah `flop` menampilkan tinggi blok finalisasi FLOP testnet dan status
 faucet (apakah sudah bisa klaim). Tanpa argumen, CLI menampilkan bantuan.
 Perintah `kgiwa` menampilkan rank, volume, dan estimasi poin EOA di launchpad
 KGIWA (GIWA Sepolia) berdasarkan seluruh event Trade on-chain.
+Perintah `tzero` menampilkan saldo T0 + nilai tukarnya ke ETH menurut router
+launchpad di Base Sepolia, serta poin Season 0 bila API poin merespons.
 
 ## Persyaratan
 

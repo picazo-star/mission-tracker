@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node src/index.js",
     "flop": "node src/index.js flop",
-    "kgiwa": "node src/index.js kgiwa"
+    "kgiwa": "node src/index.js kgiwa",
+    "tzero": "node src/index.js tzero"
   },
   "engines": {
     "node": ">=18"
