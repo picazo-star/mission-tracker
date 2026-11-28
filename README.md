@@ -13,7 +13,10 @@ dashboard.
 - **Tzero** — saldo T0, nilai tukarnya ke ETH (quote router launchpad), dan
   poin Season 0 via API resmi (API poin mati sejak 19 Nov 2026, jadi poin
   dilaporkan "tidak tersedia" sampai API pulih; status on-chain tetap jalan).
-- Aura, dan lainnya menyusul sebagai modul terpisah.
+- **Aura** — poin, counter transaksi, dan streak login harian di launchpad
+  LitVM testnet (saldo zkLTC + AURA on-chain; poin/streak via API resmi,
+  butuh `AURA_SESSION_COOKIE` — tanpa cookie, poin dilaporkan "tidak
+  tersedia" dan status on-chain tetap jalan).
 
 ## Cara pakai
 
@@ -21,6 +24,7 @@ dashboard.
 node src/index.js flop
 node src/index.js kgiwa
 node src/index.js tzero
+node src/index.js aura
 ```
 
 Perintah `flop` menampilkan tinggi blok finalisasi FLOP testnet dan status
