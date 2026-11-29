@@ -11,7 +11,8 @@
     "flop": "node src/index.js flop",
     "kgiwa": "node src/index.js kgiwa",
     "tzero": "node src/index.js tzero",
-    "aura": "node src/index.js aura"
+    "aura": "node src/index.js aura",
+    "vapi": "node src/index.js vapi"
   },
   "engines": {
     "node": ">=18"

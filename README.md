@@ -17,6 +17,11 @@ dashboard.
   LitVM testnet (saldo zkLTC + AURA on-chain; poin/streak via API resmi,
   butuh `AURA_SESSION_COOKIE` — tanpa cookie, poin dilaporkan "tidak
   tersedia" dan status on-chain tetap jalan).
+- **vAPI Router** — keterjangkauan endpoint Router, request Router hari ini
+  (dari log harian), dan status quest: "Use Router on 5 different days"
+  selesai 5/5 (+600 poin, 24–28 Nov 2026), "Try 3 different models" selesai
+  (+300 poin), streak 6/7. Modul ini read-only: tidak mengirim chat request
+  dan tidak memakai key Router.
 
 ## Cara pakai
 
@@ -25,6 +30,7 @@ node src/index.js flop
 node src/index.js kgiwa
 node src/index.js tzero
 node src/index.js aura
+node src/index.js vapi
 ```
 
 Perintah `flop` menampilkan tinggi blok finalisasi FLOP testnet dan status
@@ -33,6 +39,9 @@ Perintah `kgiwa` menampilkan rank, volume, dan estimasi poin EOA di launchpad
 KGIWA (GIWA Sepolia) berdasarkan seluruh event Trade on-chain.
 Perintah `tzero` menampilkan saldo T0 + nilai tukarnya ke ETH menurut router
 launchpad di Base Sepolia, serta poin Season 0 bila API poin merespons.
+Perintah `vapi` menampilkan keterjangkauan endpoint Router, apakah sudah ada
+request Router hari ini, dan status quest + streak vAPI (read-only, tanpa
+key).
 
 ## Persyaratan
 
