@@ -22,6 +22,10 @@ dashboard.
   selesai 5/5 (+600 poin, 24–28 Nov 2026), "Try 3 different models" selesai
   (+300 poin), streak 6/7. Modul ini read-only: tidak mengirim chat request
   dan tidak memakai key Router.
+- **summary** — menjalankan kelima modul di atas secara paralel dan menampilkan
+  semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
+  (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
+  mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
 
 ## Cara pakai
 
@@ -31,6 +35,7 @@ node src/index.js kgiwa
 node src/index.js tzero
 node src/index.js aura
 node src/index.js vapi
+node src/index.js summary
 ```
 
 Perintah `flop` menampilkan tinggi blok finalisasi FLOP testnet dan status

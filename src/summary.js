@@ -1,0 +1,135 @@
+// Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
+// Menjalankan kelima modul status secara paralel (Promise.allSettled) supaya
+// satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain.
+// Setiap modul tetap menampilkan formatnya sendiri; summary menambahkan
+// hitungan modul OK dan daftar "perhatian" (aksi tertunda / data tidak
+// tersedia) yang dirangkum dari hasil tiap modul. Modul ini read-only:
+// tidak mengirim transaksi, tidak memakai private key, tidak memakai key
+// Router vAPI — sama seperti modul-modul yang digabungkannya.
+
+import { flopStatus, formatFlopStatus } from "./flop.js";
+import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
+import { tzeroStatus, formatTzeroStatus } from "./tzero.js";
+import { auraStatus, formatAuraStatus } from "./aura.js";
+import { vapiStatus, formatVapiStatus } from "./vapi.js";
+
+const MODULES = [
+  { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
+  { key: "kgiwa", label: "KGIWA", run: kgiwaStatus, format: formatKgiwaStatus },
+  { key: "tzero", label: "Tzero", run: tzeroStatus, format: formatTzeroStatus },
+  { key: "aura", label: "Aura", run: auraStatus, format: formatAuraStatus },
+  { key: "vapi", label: "vAPI Router", run: vapiStatus, format: formatVapiStatus },
+];
+
+// Tanggal hari ini (WIB) sebagai YYYY-MM-DD.
+function todayWib() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+// Kumpulkan "perhatian" dari hasil tiap modul: aksi tertunda atau data yang
+// tidak tersedia. Tidak pernah throw; modul yang gagal sudah ditandai di
+// hasil agregasi.
+function collectAlerts(results) {
+  const alerts = [];
+  const flop = results.flop?.value;
+  if (flop && flop.ok === false && flop.chainError)
+    alerts.push(`FLOP: chain tidak terjangkau (${flop.chainError})`);
+  if (flop && flop.faucetReady === false)
+    alerts.push("FLOP: faucet belum ready — klaim belum bisa");
+  if (flop && flop.faucetError)
+    alerts.push(`FLOP: faucet error (${flop.faucetError})`);
+  const kgiwa = results.kgiwa?.value;
+  if (kgiwa && kgiwa.ok === false && kgiwa.chainError)
+    alerts.push(`KGIWA: RPC GIWA tidak terjangkau (${kgiwa.chainError})`);
+  if (kgiwa?.mine?.rank === null)
+    alerts.push("KGIWA: EOA belum ada Trade di launchpad");
+  const tzero = results.tzero?.value;
+  if (tzero && tzero.ok === false && tzero.chainError)
+    alerts.push(`Tzero: RPC Base Sepolia tidak terjangkau (${tzero.chainError})`);
+  if (tzero?.pointsError)
+    alerts.push("Tzero: poin tidak tersedia — API poin mati sejak 19 Nov 2026");
+  if (typeof tzero?.t0ValueEth === "number" && tzero.t0ValueEth < 1.1 && tzero.t0Balance > 0)
+    alerts.push(
+      `Tzero: nilai T0 ${tzero.t0ValueEth.toFixed(4)} ETH masih di bawah target jual 1,1 ETH`,
+    );
+  const aura = results.aura?.value;
+  if (aura && aura.ok === false && aura.chainError)
+    alerts.push(`Aura: RPC LitVM tidak terjangkau (${aura.chainError})`);
+  if (aura?.pointsError)
+    alerts.push(`Aura: poin/streak tidak tersedia (${aura.pointsError})`);
+  if (typeof aura?.streak === "number" && aura.streak < aura.streakTarget)
+    alerts.push(
+      `Aura: streak login ${aura.streak}/${aura.streakTarget} hari${aura.loginClaimable ? " — klaim hari ini TERSEDIA" : ""}`,
+    );
+  const vapi = results.vapi?.value;
+  if (vapi?.keyRevokePending)
+    alerts.push("vAPI: revoke Router key di dashboard masih menunggu aksi Edy");
+  if (vapi && vapi.routerReachable === false)
+    alerts.push(`vAPI: endpoint Router tidak terjangkau (${vapi.routerError})`);
+  if (vapi && vapi.requestToday === false)
+    alerts.push("vAPI: belum ada request Router hari ini");
+  return alerts;
+}
+
+export async function summaryStatus() {
+  const date = todayWib();
+  const settled = await Promise.allSettled(MODULES.map((m) => m.run()));
+  const results = {};
+  let modulesOk = 0;
+  let modulesRan = 0;
+  MODULES.forEach((m, i) => {
+    const s = settled[i];
+    if (s.status === "fulfilled") {
+      results[m.key] = { ok: true, value: s.value };
+      modulesRan += 1;
+      if (s.value?.ok) modulesOk += 1;
+    } else {
+      results[m.key] = {
+        ok: false,
+        error: s.reason?.message ?? String(s.reason),
+      };
+    }
+  });
+  const alerts = collectAlerts(results);
+  return {
+    date,
+    results,
+    modulesTotal: MODULES.length,
+    modulesRan,
+    modulesOk,
+    // Semua modul selesai dieksekusi (tanpa throw) = summary berhasil jalan,
+    // walau ada modul yang status internalnya tidak OK (mis. API mati).
+    allOk: modulesOk === MODULES.length,
+    alerts,
+    ok: modulesRan === MODULES.length,
+  };
+}
+
+export function formatSummaryStatus(s) {
+  const lines = [`Ringkasan misi — ${s.date} (WIB)`];
+  lines.push(`  modul OK: ${s.modulesOk}/${s.modulesTotal} (jalan: ${s.modulesRan}/${s.modulesTotal})`);
+  lines.push("");
+  for (const m of MODULES) {
+    const r = s.results[m.key];
+    const badge = r.ok ? (r.value?.ok ? "OK" : "SEBAGIAN") : "GAGAL";
+    lines.push(`── ${m.label} [${badge}] ──`);
+    if (r.ok) {
+      lines.push(m.format(r.value));
+    } else {
+      lines.push(`  error: ${r.error}`);
+    }
+    lines.push("");
+  }
+  if (s.alerts.length) {
+    lines.push("Perhatian:");
+    for (const a of s.alerts) lines.push(`  - ${a}`);
+  } else {
+    lines.push("Perhatian: tidak ada — semua modul OK dan tidak ada aksi tertunda.");
+  }
+  return lines.join("\n");
+}
