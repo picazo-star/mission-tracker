@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node src/index.js",
+    "test": "node --test test/*.test.js",
     "flop": "node src/index.js flop",
     "kgiwa": "node src/index.js kgiwa",
     "tzero": "node src/index.js tzero",

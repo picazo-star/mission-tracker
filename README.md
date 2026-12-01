@@ -48,6 +48,18 @@ Perintah `vapi` menampilkan keterjangkauan endpoint Router, apakah sudah ada
 request Router hari ini, dan status quest + streak vAPI (read-only, tanpa
 key).
 
+## Pengujian
+
+Tes memakai `node:test` bawaan Node (tanpa dependensi eksternal). Formatter
+tiap modul diuji dengan data sintetis — data lengkap, data sebagian, dan
+keadaan error (RPC/API tidak terjangkau, API poin mati, cookie tidak ada) —
+plus uji asap CLI (bantuan dan perintah tak dikenal harus keluar 0 tanpa
+menyentuh jaringan).
+
+```sh
+npm test
+```
+
 ## Persyaratan
 
 Node.js 18+. Tidak ada dependensi eksternal — hanya `fetch` bawaan Node.

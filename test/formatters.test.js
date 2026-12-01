@@ -1,0 +1,395 @@
+// Uji formatter tiap modul dengan data sintetis (tanpa jaringan).
+// Menjamin format tampilan tetap benar saat data lengkap, sebagian, atau
+// berisi error — kasus yang muncul di pemakaian harian (API mati, RPC
+// tidak terjangkau, cookie tidak ada).
+// Jalankan: npm test
+
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { formatFlopStatus } from "../src/flop.js";
+import { formatKgiwaStatus } from "../src/kgiwa.js";
+import { formatTzeroStatus } from "../src/tzero.js";
+import { formatAuraStatus } from "../src/aura.js";
+import { formatVapiStatus } from "../src/vapi.js";
+import { formatSummaryStatus } from "../src/summary.js";
+
+const EOA = "0xb5d931634cEB47Bbf983f01a3F4bD75D081AB32b";
+
+describe("formatFlopStatus", () => {
+  it("menampilkan blok, final, faucet ready + saldo saat data lengkap", () => {
+    const out = formatFlopStatus({
+      block: 464541,
+      finalized: 464400,
+      faucetReady: true,
+      faucetLive: true,
+      fundingOk: true,
+      faucetBalance: 66.68,
+    });
+    assert.match(out, /blok: 464541 \(final: 464400\)/);
+    assert.match(out, /faucet ready: YA \(LIVE\)/);
+    assert.match(out, /faucet funding ok: YA/);
+    assert.match(out, /saldo faucet: 66\.68 FLOP/);
+  });
+
+  it("menampilkan error chain + faucet dan '?' saat data tidak tersedia", () => {
+    const out = formatFlopStatus({
+      chainError: "RPC HTTP 500",
+      faucetError: "timeout",
+    });
+    assert.match(out, /blok: \?/);
+    assert.match(out, /chain error: RPC HTTP 500/);
+    assert.match(out, /faucet ready: BELUM/);
+    assert.match(out, /faucet error: timeout/);
+    assert.doesNotMatch(out, /saldo faucet/);
+  });
+
+  it("memakai 10 karakter pertama finalizedHash bila nomor final tidak ada", () => {
+    const out = formatFlopStatus({
+      block: 100,
+      finalizedHash: "0xabcdef1234567890",
+      faucetReady: false,
+      fundingOk: false,
+    });
+    assert.match(out, /blok: 100 \(final: 0xabcdef12\)/);
+  });
+});
+
+describe("formatKgiwaStatus", () => {
+  const base = {
+    block: 41650000,
+    scanFrom: 41640000,
+    chunks: 11,
+    tradeEvents: 120,
+    traders: 15,
+    totalVolumeEth: 46.18,
+    totalVolumeOnChainEth: 46.18,
+    top: [
+      { rank: 1, trader: "0x1111111111111111111111111111111111111111", volEth: 10, trades: 40 },
+    ],
+    address: EOA,
+    snapshot: "2026-12-31",
+    ethPriceUsd: 3200,
+  };
+
+  it("menampilkan rank, volume, dan estimasi poin saat EOA punya Trade", () => {
+    const out = formatKgiwaStatus({
+      ...base,
+      mine: { rank: 41, volEth: 46.18, trades: 200, buyEth: 50, sellEth: 3.82 },
+      pointsEstimate: 150000,
+    });
+    assert.match(out, /event Trade: 120 dari 15 trader/);
+    assert.match(out, /total volume launchpad: 46\.1800 ETH \(kontrak totalVolume\(\): 46\.1800 ETH\)/);
+    assert.match(out, /#1 0x11111111… 10\.0000 ETH \(40 trade\)/);
+    assert.match(out, /rank: 41 \/ 15/);
+    assert.match(out, /volume: 46\.1800 ETH \(200 trade; beli 50\.0000 \/ jual 3\.8200 ETH\)/);
+    assert.match(out, /poin \(estimasi\): 150\.000 @ ETH \$3\.200/);
+    assert.match(out, /snapshot: 2026-12-31/);
+  });
+
+  it("menampilkan '-' dan catatan saat EOA belum ada Trade", () => {
+    const out = formatKgiwaStatus({
+      ...base,
+      mine: { rank: null, volEth: 0, trades: 0, note: "belum ada Trade" },
+      pointsEstimate: null,
+      ethPriceUsd: null,
+    });
+    assert.match(out, /rank: - \/ 15/);
+    assert.match(out, /catatan: belum ada Trade/);
+    assert.match(out, /poin \(estimasi\): \? \(harga ETH tidak tersedia\)/);
+  });
+
+  it("menampilkan chain error dan '?' saat blok tidak didapat", () => {
+    const out = formatKgiwaStatus({
+      chainError: "fetch failed",
+      address: EOA,
+      snapshot: "2026-12-31",
+    });
+    assert.match(out, /blok: \?/);
+    assert.match(out, /chain error: fetch failed/);
+    assert.doesNotMatch(out, /event Trade/);
+  });
+});
+
+describe("formatTzeroStatus", () => {
+  const base = {
+    season: "Season 0",
+    token: "0x15522727F10Ea666Ebb4fD4c23B394580F10FED4",
+    launchpad: "0xbce48917C41BB45Ad15f859E4Bf0e4EEa74bAd5c",
+    address: EOA,
+    minPointsEligible: 500,
+    block: 123456,
+    ethBalance: 12.5,
+    t0Balance: 47501.58,
+    t0ValueEth: 0.2348,
+    t0TotalSupply: 1000000,
+  };
+
+  it("menampilkan saldo, nilai T0, dan status eligible saat poin ada", () => {
+    const out = formatTzeroStatus({ ...base, points: 24250 });
+    assert.match(out, /ETH 0xb5d93163…: 12\.5000 ETH/);
+    assert.match(out, /T0: 47\.501,58 T0/);
+    assert.match(out, /nilai T0 \(quote jual router\): 0\.2348 ETH/);
+    assert.match(out, /total supply T0: 1\.000\.000 T0/);
+    assert.match(out, /poin: 24\.250/);
+    assert.match(out, /eligible airdrop \(>= 500 poin\): YA/);
+  });
+
+  it("menampilkan 'poin tidak tersedia' saat API poin mati", () => {
+    const out = formatTzeroStatus({ ...base, pointsError: "HTTP 500" });
+    assert.match(out, /poin: tidak tersedia \(API poin mati sejak 19 Nov 2026; error: HTTP 500\)/);
+    assert.match(out, /nilai T0 \(quote jual router\): 0\.2348 ETH/);
+  });
+
+  it("menampilkan 'BELUM' eligible saat poin di bawah ambang", () => {
+    const out = formatTzeroStatus({ ...base, points: 120 });
+    assert.match(out, /eligible airdrop \(>= 500 poin\): BELUM/);
+  });
+});
+
+describe("formatAuraStatus", () => {
+  const base = {
+    token: "0x0B779FF5855bc4E6937EbFa64aBE7AB8207f09c3",
+    pool: "0x9D001EAa62E3c8A7E3f5a47523Fa7DC3790fcBBB",
+    address: EOA,
+    minPointsEligible: 10000,
+    streakTarget: 7,
+    block: 999,
+    zkLtcBalance: 0.4774,
+    auraBalance: 18965,
+  };
+
+  it("menampilkan poin, eligible, streak, dan task saat data lengkap", () => {
+    const out = formatAuraStatus({
+      ...base,
+      points: 34590,
+      completedTxns: 100,
+      rankPosition: 1885,
+      streak: 7,
+      loginClaimable: false,
+      nextReward: 40,
+      nextDay: 1796006400,
+      txTask: { completed: true, current: 100, target: 50, points: 500 },
+      streakTask: { completed: true, points: 320 },
+      tasksDone: 5,
+      tasksTotal: 6,
+    });
+    assert.match(out, /zkLTC 0xb5d93163…: 0\.4774 zkLTC/);
+    assert.match(out, /AURA: 18\.965 AURA/);
+    assert.match(out, /poin: 34\.590/);
+    assert.match(out, /eligible airdrop ZERO \(>= 10000 poin \+ >= 1 tx \+ X terhubung\): YA/);
+    assert.match(out, /transaksi selesai \(counter\): 100/);
+    assert.match(out, /posisi leaderboard: #1885/);
+    assert.match(out, /task 50\+ transaksi: SELESAI \(100\/50, \+500 poin\)/);
+    assert.match(out, /streak login harian: 7\/7 hari/);
+    assert.match(out, /task streak 7 hari: SELESAI \(\+320 poin\)/);
+    assert.match(out, /task selesai: 5\/6/);
+  });
+
+  it("menampilkan 'tidak tersedia' tanpa cookie sesi", () => {
+    const out = formatAuraStatus({
+      ...base,
+      pointsError: "tanpa AURA_SESSION_COOKIE (poin/streak butuh sesi login)",
+    });
+    assert.match(out, /poin: tidak tersedia \(tanpa AURA_SESSION_COOKIE/);
+    assert.match(out, /streak: tidak tersedia/);
+    // Status on-chain tetap tampil walau poin tidak tersedia.
+    assert.match(out, /AURA: 18\.965 AURA/);
+  });
+});
+
+describe("formatVapiStatus", () => {
+  const quests = {
+    questFiveDays: {
+      name: "Use Router on 5 different days",
+      points: 600,
+      done: true,
+      days: ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"],
+    },
+    questThreeModels: {
+      name: "Try 3 different models",
+      points: 300,
+      done: true,
+      models: ["0g/glm-5.3", "venice/deepseek-v4-flash", "venice/llama-3.2-3b"],
+    },
+    streakDays: 6,
+    streakTarget: 7,
+    streakDay7Date: "2026-11-29",
+  };
+
+  it("menampilkan endpoint hidup + request hari ini saat log ada", () => {
+    const out = formatVapiStatus({
+      ...quests,
+      date: "2026-11-30",
+      routerReachable: true,
+      routerHttp: 401,
+      todayLog: { found: true, model: "venice/llama-3.2-3b", http: 200, responseId: "chatcmpl-123" },
+      keyRevokePending: true,
+      dashboardKeysUrl: "https://api.vapinetwork.ai/router/keys",
+    });
+    assert.match(out, /endpoint Router: hidup \(GET \/v1\/models -> HTTP 401\)/);
+    assert.match(out, /request hari ini: ADA \(venice\/llama-3\.2-3b, HTTP 200, id chatcmpl-123\)/);
+    assert.match(out, /quest "Use Router on 5 different days": SELESAI 5\/5 hari \(\+600 poin\)/);
+    assert.match(out, /quest "Try 3 different models": SELESAI \(\+300 poin\)/);
+    assert.match(out, /streak: 6\/7 hari/);
+    assert.match(out, /PERHATIAN: revoke Router key di dashboard vAPI masih menunggu aksi Edy/);
+  });
+
+  it("menampilkan tidak terjangkau + belum ada request saat log tidak ada", () => {
+    const out = formatVapiStatus({
+      ...quests,
+      date: "2026-11-30",
+      routerReachable: false,
+      routerError: "timeout",
+      todayLog: { found: false },
+      keyRevokePending: false,
+    });
+    assert.match(out, /endpoint Router: TIDAK TERJANGKAU \(timeout\)/);
+    assert.match(out, /request hari ini: BELUM ADA/);
+    assert.doesNotMatch(out, /PERHATIAN: revoke/);
+  });
+});
+
+describe("formatSummaryStatus", () => {
+  it("menampilkan badge per modul dan daftar perhatian", () => {
+    const flopValue = { ok: true, block: 464541, finalized: 464400, faucetReady: true, fundingOk: true };
+    const out = formatSummaryStatus({
+      date: "2026-12-01",
+      modulesTotal: 5,
+      modulesRan: 5,
+      modulesOk: 3,
+      alerts: ["Tzero: nilai T0 0.2348 ETH masih di bawah target jual 1,1 ETH"],
+      results: {
+        flop: { ok: true, value: flopValue },
+        kgiwa: { ok: false, error: "fetch failed" },
+        tzero: {
+          ok: true,
+          value: {
+            ok: true,
+            season: "Season 0",
+            token: "0x15522727F10Ea666Ebb4fD4c23B394580F10FED4",
+            launchpad: "0xbce48917C41BB45Ad15f859E4Bf0e4EEa74bAd5c",
+            address: EOA,
+            minPointsEligible: 500,
+            block: 1,
+            t0Balance: 47501.58,
+            t0ValueEth: 0.2348,
+            pointsError: "HTTP 500",
+          },
+        },
+        aura: {
+          ok: true,
+          value: {
+            ok: true,
+            token: "0x0B779FF5855bc4E6937EbFa64aBE7AB8207f09c3",
+            pool: "0x9D001EAa62E3c8A7E3f5a47523Fa7DC3790fcBBB",
+            address: EOA,
+            minPointsEligible: 10000,
+            streakTarget: 7,
+            block: 1,
+            pointsError: "tanpa AURA_SESSION_COOKIE",
+          },
+        },
+        vapi: {
+          ok: true,
+          value: {
+            ok: true,
+            date: "2026-12-01",
+            routerReachable: false,
+            routerError: "timeout",
+            todayLog: { found: false },
+            questFiveDays: {
+              name: "Use Router on 5 different days",
+              points: 600,
+              done: true,
+              days: ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"],
+            },
+            questThreeModels: {
+              name: "Try 3 different models",
+              points: 300,
+              done: true,
+              models: ["0g/glm-5.3", "venice/deepseek-v4-flash", "venice/llama-3.2-3b"],
+            },
+            streakDays: 6,
+            streakTarget: 7,
+            streakDay7Date: "2026-11-29",
+            keyRevokePending: false,
+          },
+        },
+      },
+    });
+    assert.match(out, /Ringkasan misi — 2026-12-01 \(WIB\)/);
+    assert.match(out, /modul OK: 3\/5 \(jalan: 5\/5\)/);
+    assert.match(out, /── FLOP testnet \[OK\] ──/);
+    assert.match(out, /── KGIWA \[GAGAL\] ──/);
+    assert.match(out, /error: fetch failed/);
+    assert.match(out, /── Tzero \[OK\] ──/);
+    assert.match(out, /Perhatian:\n  - Tzero: nilai T0 0\.2348 ETH masih di bawah target jual 1,1 ETH/);
+  });
+
+  it("menampilkan 'tidak ada' saat tidak ada perhatian dan semua modul OK", () => {
+    const flopValue = { block: 1, finalized: 1, faucetReady: true, fundingOk: true };
+    const out = formatSummaryStatus({
+      date: "2026-12-01",
+      modulesTotal: 5,
+      modulesRan: 5,
+      modulesOk: 5,
+      alerts: [],
+      results: {
+        flop: { ok: true, value: flopValue },
+        kgiwa: { ok: true, value: { block: 1, address: EOA, snapshot: "2026-12-31" } },
+        tzero: {
+          ok: true,
+          value: {
+            season: "Season 0",
+            token: "0x0",
+            launchpad: "0x0",
+            address: EOA,
+            minPointsEligible: 500,
+            block: 1,
+            points: 1000,
+          },
+        },
+        aura: {
+          ok: true,
+          value: {
+            token: "0x0",
+            pool: "0x0",
+            address: EOA,
+            minPointsEligible: 10000,
+            streakTarget: 7,
+            block: 1,
+            points: 20000,
+            streak: 7,
+          },
+        },
+        vapi: {
+          ok: true,
+          value: {
+            date: "2026-12-01",
+            routerReachable: true,
+            routerHttp: 200,
+            todayLog: { found: true, model: "venice/llama-3.2-3b", http: 200 },
+            questFiveDays: {
+              name: "Use Router on 5 different days",
+              points: 600,
+              done: true,
+              days: ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"],
+            },
+            questThreeModels: {
+              name: "Try 3 different models",
+              points: 300,
+              done: true,
+              models: ["0g/glm-5.3", "venice/deepseek-v4-flash", "venice/llama-3.2-3b"],
+            },
+            streakDays: 6,
+            streakTarget: 7,
+            streakDay7Date: "2026-11-29",
+            keyRevokePending: false,
+          },
+        },
+      },
+    });
+    assert.match(out, /modul OK: 5\/5/);
+    assert.match(out, /Perhatian: tidak ada — semua modul OK dan tidak ada aksi tertunda\./);
+  });
+});
