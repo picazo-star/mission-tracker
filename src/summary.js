@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kelima modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan keenam modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain.
 // Setiap modul tetap menampilkan formatnya sendiri; summary menambahkan
 // hitungan modul OK dan daftar "perhatian" (aksi tertunda / data tidak
@@ -12,6 +12,7 @@ import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
 import { tzeroStatus, formatTzeroStatus } from "./tzero.js";
 import { auraStatus, formatAuraStatus } from "./aura.js";
 import { vapiStatus, formatVapiStatus } from "./vapi.js";
+import { pexelStatus, formatPexelStatus } from "./pexel.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -19,6 +20,7 @@ const MODULES = [
   { key: "tzero", label: "Tzero", run: tzeroStatus, format: formatTzeroStatus },
   { key: "aura", label: "Aura", run: auraStatus, format: formatAuraStatus },
   { key: "vapi", label: "vAPI Router", run: vapiStatus, format: formatVapiStatus },
+  { key: "pexel", label: "PEXEL watch", run: pexelStatus, format: formatPexelStatus },
 ];
 
 // Tanggal hari ini (WIB) sebagai YYYY-MM-DD.
@@ -73,6 +75,11 @@ function collectAlerts(results) {
     alerts.push(`vAPI: endpoint Router tidak terjangkau (${vapi.routerError})`);
   if (vapi && vapi.requestToday === false)
     alerts.push("vAPI: belum ada request Router hari ini");
+  const pexel = results.pexel?.value;
+  if (pexel && pexel.ok === false && pexel.apiError)
+    alerts.push(`PEXEL: DexScreener tidak terjangkau (${pexel.apiError})`);
+  if (pexel?.alerts?.length)
+    for (const a of pexel.alerts) alerts.push(`PEXEL ALERT: ${a}`);
   return alerts;
 }
 

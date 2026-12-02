@@ -12,6 +12,7 @@ import { formatTzeroStatus } from "../src/tzero.js";
 import { formatAuraStatus } from "../src/aura.js";
 import { formatVapiStatus } from "../src/vapi.js";
 import { formatSummaryStatus } from "../src/summary.js";
+import { formatPexelStatus } from "../src/pexel.js";
 
 const EOA = "0xb5d931634cEB47Bbf983f01a3F4bD75D081AB32b";
 
@@ -254,8 +255,8 @@ describe("formatSummaryStatus", () => {
     const flopValue = { ok: true, block: 464541, finalized: 464400, faucetReady: true, fundingOk: true };
     const out = formatSummaryStatus({
       date: "2026-12-01",
-      modulesTotal: 5,
-      modulesRan: 5,
+      modulesTotal: 6,
+      modulesRan: 6,
       modulesOk: 3,
       alerts: ["Tzero: nilai T0 0.2348 ETH masih di bawah target jual 1,1 ETH"],
       results: {
@@ -315,10 +316,31 @@ describe("formatSummaryStatus", () => {
             keyRevokePending: false,
           },
         },
+        pexel: {
+          ok: true,
+          value: {
+            ok: true,
+            token: "0x3Ba46dBAea8f58cb3bd35B252c3977bC250090c7",
+            chain: "bsc",
+            pairs: 2,
+            priceUsd: 0.00005968,
+            priceChange24hPct: -0.2,
+            liquidityUsd: 4.7,
+            volume24hUsd: 2.65,
+            txns24h: { buys: 12, sells: 5, total: 17 },
+            mainPair: {
+              pairAddress: "0x1111111111111111111111111111111111111111",
+              dexId: "uniswap",
+              quoteSymbol: "USDT",
+              liquidityUsd: 4.25,
+            },
+            alerts: [],
+          },
+        },
       },
     });
     assert.match(out, /Ringkasan misi — 2026-12-01 \(WIB\)/);
-    assert.match(out, /modul OK: 3\/5 \(jalan: 5\/5\)/);
+    assert.match(out, /modul OK: 3\/6 \(jalan: 6\/6\)/);
     assert.match(out, /── FLOP testnet \[OK\] ──/);
     assert.match(out, /── KGIWA \[GAGAL\] ──/);
     assert.match(out, /error: fetch failed/);
@@ -330,9 +352,9 @@ describe("formatSummaryStatus", () => {
     const flopValue = { block: 1, finalized: 1, faucetReady: true, fundingOk: true };
     const out = formatSummaryStatus({
       date: "2026-12-01",
-      modulesTotal: 5,
-      modulesRan: 5,
-      modulesOk: 5,
+      modulesTotal: 6,
+      modulesRan: 6,
+      modulesOk: 6,
       alerts: [],
       results: {
         flop: { ok: true, value: flopValue },
@@ -387,9 +409,96 @@ describe("formatSummaryStatus", () => {
             keyRevokePending: false,
           },
         },
+        pexel: {
+          ok: true,
+          value: {
+            ok: true,
+            token: "0x3Ba46dBAea8f58cb3bd35B252c3977bC250090c7",
+            chain: "bsc",
+            pairs: 2,
+            priceUsd: 0.00005968,
+            priceChange24hPct: 0,
+            liquidityUsd: 4.7,
+            volume24hUsd: 2.65,
+            txns24h: { buys: 12, sells: 5, total: 17 },
+            mainPair: {
+              pairAddress: "0x1111111111111111111111111111111111111111",
+              dexId: "uniswap",
+              quoteSymbol: "USDT",
+              liquidityUsd: 4.25,
+            },
+            alerts: [],
+          },
+        },
       },
     });
-    assert.match(out, /modul OK: 5\/5/);
+    assert.match(out, /modul OK: 6\/6/);
     assert.match(out, /Perhatian: tidak ada — semua modul OK dan tidak ada aksi tertunda\./);
+  });
+});
+
+describe("formatPexelStatus", () => {
+  const base = {
+    ok: true,
+    token: "0x3Ba46dBAea8f58cb3bd35B252c3977bC250090c7",
+    chain: "bsc",
+    pairs: 2,
+    priceUsd: 0.00005968,
+    priceChange24hPct: -0.2,
+    liquidityUsd: 4.7,
+    volume24hUsd: 2.65,
+    txns24h: { buys: 12, sells: 5, total: 17 },
+    mainPair: {
+      pairAddress: "0x1a3e111111111111111111111111111111111111",
+      dexId: "uniswap",
+      quoteSymbol: "USDT",
+      liquidityUsd: 4.25,
+    },
+    alerts: [],
+  };
+
+  it("menampilkan harga, likuiditas, volume, dan transaksi saat data lengkap tanpa alert", () => {
+    const out = formatPexelStatus(base);
+    assert.match(out, /PEXEL \(PEX\) — watch-only, BSC/);
+    assert.match(out, /harga: \$0\.00005968 \(-0\.20% 24j\)/);
+    assert.match(out, /likuiditas total: \$4\.70 \(2 pair\)/);
+    assert.match(out, /pair utama: uniswap \/ USDT \(0x1a3e…1111\) — likuiditas \$4\.25/);
+    assert.match(out, /volume 24j: \$2\.65/);
+    assert.match(out, /transaksi 24j: 17 \(12 beli \/ 5 jual\)/);
+    assert.match(out, /alert: tidak ada — di bawah semua ambang/);
+    assert.match(out, /likuiditas sangat kecil — harga tampil tidak bisa dipercaya/);
+  });
+
+  it("menampilkan ALERT saat ambang likuiditas dan volume terlampaui", () => {
+    const out = formatPexelStatus({
+      ...base,
+      liquidityUsd: 1500,
+      volume24hUsd: 1200,
+      priceChange24hPct: 60,
+      alerts: [
+        "likuiditas $1500.00 ≥ $1000",
+        "harga bergerak 60.0% dalam 24j (ambang ±50%)",
+        "volume 24j $1200.00 ≥ $1000",
+      ],
+    });
+    assert.match(out, /ALERT:/);
+    assert.match(out, /likuiditas \$1500\.00 ≥ \$1000/);
+    assert.match(out, /harga bergerak 60\.0% dalam 24j/);
+    assert.match(out, /volume 24j \$1200\.00 ≥ \$1000/);
+    assert.doesNotMatch(out, /likuiditas sangat kecil/);
+  });
+
+  it("menampilkan API error dan '?' saat DexScreener tidak terjangkau", () => {
+    const out = formatPexelStatus({
+      token: base.token,
+      chain: "bsc",
+      ok: false,
+      pairs: 0,
+      apiError: "DexScreener HTTP 429",
+    });
+    assert.match(out, /API error: DexScreener HTTP 429/);
+    assert.match(out, /harga: \? \(tidak tersedia\)/);
+    assert.match(out, /likuiditas total: \$\? \(0 pair\)/);
+    assert.doesNotMatch(out, /ALERT:/);
   });
 });

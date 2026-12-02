@@ -22,7 +22,14 @@ dashboard.
   selesai 5/5 (+600 poin, 24–28 Nov 2026), "Try 3 different models" selesai
   (+300 poin), streak 6/7. Modul ini read-only: tidak mengirim chat request
   dan tidak memakai key Router.
-- **summary** — menjalankan kelima modul di atas secara paralel dan menampilkan
+- **PEXEL (PEX)** — watch-only di BSC: harga, likuiditas total, volume 24j,
+  dan transaksi 24j via DexScreener, dengan alert di ambang standing order
+  (likuiditas $1.000, pergerakan harga 50% dalam 24j, volume 24j $1.000).
+  Harga selalu ditampilkan bersama likuiditas karena likuiditas token ini
+  sangat kecil (~$5) sehingga harga tampil tidak bisa dipercaya; pair
+  utama = pair likuiditas tertinggi, dipakai konsisten agar pergantian pair
+  tidak terbaca sebagai lonjakan harga. Tidak pernah dibeli/dijual.
+- **summary** — menjalankan keenam modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -35,8 +42,14 @@ node src/index.js kgiwa
 node src/index.js tzero
 node src/index.js aura
 node src/index.js vapi
+node src/index.js pexel
 node src/index.js summary
 ```
+
+Perintah `pexel` menampilkan harga PEXEL dari pair likuiditas tertinggi di
+DexScreener, likuiditas total semua pair, volume dan transaksi 24j, plus
+alert bila ada ambang standing order yang terlampaui. Bila API tidak
+terjangkau, modul melaporkan error tanpa menggagalkan modul lain di summary.
 
 Perintah `flop` menampilkan tinggi blok finalisasi FLOP testnet dan status
 faucet (apakah sudah bisa klaim). Tanpa argumen, CLI menampilkan bantuan.

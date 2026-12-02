@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
 import { tzeroStatus, formatTzeroStatus } from "./tzero.js";
 import { auraStatus, formatAuraStatus } from "./aura.js";
 import { vapiStatus, formatVapiStatus } from "./vapi.js";
+import { pexelStatus, formatPexelStatus } from "./pexel.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -41,6 +42,12 @@ if (cmd === "vapi") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "pexel") {
+  const s = await pexelStatus();
+  console.log(formatPexelStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -56,5 +63,6 @@ Perintah:
   tzero  Status Tzero (poin + nilai T0)
   aura   Status Aura (poin + streak)
   vapi   Status vAPI Router (request hari ini + quest)
+  pexel  Status PEXEL watch-only (harga/likuiditas/volume 24j + alert)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);
