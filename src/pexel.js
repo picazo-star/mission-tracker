@@ -12,6 +12,9 @@
 
 const TOKEN = "0x3Ba46dBAea8f58cb3bd35B252c3977bC250090c7"; // PEXEL (PEX), BSC
 const API_URL = `https://api.dexscreener.com/token-pairs/v1/bsc/${TOKEN}`;
+// Batas waktu request DexScreener: tanpa ini, API yang menggantung menahan
+// perintah `pexel` dan `summary` (modul lain sudah punya timeout sendiri).
+const API_TIMEOUT_MS = 15000;
 
 // Ambang alert dari standing order PEXEL watch (28 Nov 2026):
 // likuiditas $1.000, pergerakan harga 50%, volume 24j $1.000.
@@ -35,6 +38,7 @@ export async function pexelStatus() {
   try {
     const res = await fetch(API_URL, {
       headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`DexScreener HTTP ${res.status}`);
     const pairs = await res.json();
@@ -85,7 +89,7 @@ export async function pexelStatus() {
       out.alerts.push(`volume 24j $${volume24hUsd.toFixed(2)} ≥ $${ALERT_VOLUME_24H_USD}`);
     out.ok = out.priceUsd !== null;
   } catch (e) {
-    out.apiError = e.message;
+    out.apiError = e.name === "TimeoutError" ? "timeout" : e.message;
   }
   return out;
 }

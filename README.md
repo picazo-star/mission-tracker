@@ -67,7 +67,14 @@ Tes memakai `node:test` bawaan Node (tanpa dependensi eksternal). Formatter
 tiap modul diuji dengan data sintetis — data lengkap, data sebagian, dan
 keadaan error (RPC/API tidak terjangkau, API poin mati, cookie tidak ada) —
 plus uji asap CLI (bantuan dan perintah tak dikenal harus keluar 0 tanpa
-menyentuh jaringan).
+menyentuh jaringan) dan uji guard timeout summary (`runWithTimeout` +
+badge TIMEOUT).
+
+Semua fetch memakai `AbortSignal.timeout` (FLOP 15 dtk, KGIWA 30 dtk,
+PEXEL 15 dtk, sisanya mengikuti modulnya) supaya request yang menggantung
+tidak menahan CLI selamanya; `summary` membatasi tiap modul 90 dtk dan
+melaporkan modul yang kehabisan waktu sebagai TIMEOUT, bukan menggagalkan
+modul lain.
 
 ```sh
 npm test

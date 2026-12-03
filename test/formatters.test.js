@@ -11,7 +11,7 @@ import { formatKgiwaStatus } from "../src/kgiwa.js";
 import { formatTzeroStatus } from "../src/tzero.js";
 import { formatAuraStatus } from "../src/aura.js";
 import { formatVapiStatus } from "../src/vapi.js";
-import { formatSummaryStatus } from "../src/summary.js";
+import { formatSummaryStatus, collectAlerts, runWithTimeout } from "../src/summary.js";
 import { formatPexelStatus } from "../src/pexel.js";
 
 const EOA = "0xb5d931634cEB47Bbf983f01a3F4bD75D081AB32b";
@@ -435,6 +435,28 @@ describe("formatSummaryStatus", () => {
     assert.match(out, /modul OK: 6\/6/);
     assert.match(out, /Perhatian: tidak ada — semua modul OK dan tidak ada aksi tertunda\./);
   });
+
+  it("menampilkan badge TIMEOUT untuk modul yang kehabisan waktu", () => {
+    const out = formatSummaryStatus({
+      date: "2026-12-03",
+      modulesTotal: 6,
+      modulesRan: 5,
+      modulesOk: 5,
+      alerts: ["FLOP testnet: timeout — modul tidak merespons dalam 90 dtk"],
+      results: {
+        flop: { ok: false, timeout: true, error: "timeout" },
+        kgiwa: { ok: true, value: { block: 1, address: EOA, snapshot: "2026-12-31" } },
+        tzero: { ok: true, value: { season: "Season 0", token: "0x0", launchpad: "0x0", address: EOA, minPointsEligible: 500, block: 1, points: 1000 } },
+        aura: { ok: true, value: { token: "0x0", pool: "0x0", address: EOA, minPointsEligible: 10000, streakTarget: 7, block: 1, points: 20000, streak: 7 } },
+        vapi: { ok: true, value: { date: "2026-12-03", routerReachable: true, routerHttp: 200, todayLog: { found: true, model: "venice/llama-3.2-3b", http: 200 }, questFiveDays: { name: "Use Router on 5 different days", points: 600, done: true, days: ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"] }, questThreeModels: { name: "Try 3 different models", points: 300, done: true, models: ["0g/glm-5.3", "venice/deepseek-v4-flash", "venice/llama-3.2-3b"] }, streakDays: 6, streakTarget: 7, streakDay7Date: "2026-11-29", keyRevokePending: false } },
+        pexel: { ok: true, value: { ok: true, token: "0x3Ba46dBAea8f58cb3bd35B252c3977bC250090c7", chain: "bsc", pairs: 2, priceUsd: 0.00005968, priceChange24hPct: 0, liquidityUsd: 4.7, volume24hUsd: 2.65, txns24h: { buys: 12, sells: 5, total: 17 }, mainPair: { pairAddress: "0x1111111111111111111111111111111111111111", dexId: "uniswap", quoteSymbol: "USDT", liquidityUsd: 4.25 }, alerts: [] } },
+      },
+    });
+    assert.match(out, /── FLOP testnet \[TIMEOUT\] ──/);
+    assert.match(out, /error: timeout/);
+    assert.match(out, /FLOP testnet: timeout — modul tidak merespons dalam 90 dtk/);
+    assert.match(out, /modul OK: 5\/6 \(jalan: 5\/6\)/);
+  });
 });
 
 describe("formatPexelStatus", () => {
@@ -500,5 +522,50 @@ describe("formatPexelStatus", () => {
     assert.match(out, /harga: \? \(tidak tersedia\)/);
     assert.match(out, /likuiditas total: \$\? \(0 pair\)/);
     assert.doesNotMatch(out, /ALERT:/);
+  });
+
+  it("menampilkan 'timeout' saat request DexScreener kehabisan waktu", () => {
+    const out = formatPexelStatus({
+      token: base.token,
+      chain: "bsc",
+      ok: false,
+      pairs: 0,
+      apiError: "timeout",
+    });
+    assert.match(out, /API error: timeout/);
+    assert.match(out, /harga: \? \(tidak tersedia\)/);
+  });
+});
+
+describe("runWithTimeout", () => {
+  it("meneruskan hasil promise yang selesai sebelum batas waktu", async () => {
+    const out = await runWithTimeout(Promise.resolve("ok"), 1000);
+    assert.equal(out, "ok");
+  });
+
+  it("menolak dengan error 'timeout' saat promise menggantung melewati batas", async () => {
+    const hanging = new Promise(() => {});
+    await assert.rejects(() => runWithTimeout(hanging, 10), /timeout/);
+  });
+});
+
+describe("collectAlerts (timeout)", () => {
+  it("menambahkan alert timeout untuk modul yang kehabisan waktu", () => {
+    const alerts = collectAlerts({
+      flop: { ok: false, timeout: true, error: "timeout" },
+      kgiwa: { ok: true, value: { block: 1, mine: { rank: null } } },
+    });
+    assert.match(
+      alerts.join("\n"),
+      /FLOP testnet: timeout — modul tidak merespons dalam 90 dtk/,
+    );
+  });
+
+  it("tidak menambahkan alert timeout untuk modul yang gagal karena sebab lain", () => {
+    const alerts = collectAlerts({
+      flop: { ok: false, timeout: false, error: "fetch failed" },
+      kgiwa: { ok: true, value: { block: 1, mine: { rank: null } } },
+    });
+    assert.equal(alerts.filter((a) => a.includes("timeout")).length, 0);
   });
 });

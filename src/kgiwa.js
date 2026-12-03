@@ -18,17 +18,28 @@ const SNAPSHOT_DATE = "2026-12-31";
 const SCAN_START_BLOCK = 41640000;
 const CHUNK_BLOCKS = 10000; // batas eth_getLogs RPC publik GIWA
 const CONCURRENCY = 8;
+// Batas waktu tiap request RPC / harga: tanpa ini, satu request yang
+// menggantung menahan seluruh pemindaian log (dan `summary`).
+const RPC_TIMEOUT_MS = 30000;
+const PRICE_TIMEOUT_MS = 10000;
 
 function hex(n) {
   return "0x" + n.toString(16);
 }
 
 async function rpc(method, params = []) {
-  const res = await fetch(RPC_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  });
+  let res;
+  try {
+    res = await fetch(RPC_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
+    });
+  } catch (e) {
+    if (e.name === "TimeoutError") throw new Error("timeout");
+    throw e;
+  }
   if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
   const data = await res.json();
   if (data.error) throw new Error(`RPC ${data.error.message}`);
@@ -39,6 +50,7 @@ async function ethPriceUsd() {
   try {
     const res = await fetch(
       "https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd",
+      { signal: AbortSignal.timeout(PRICE_TIMEOUT_MS) },
     );
     if (!res.ok) return null;
     const data = await res.json();

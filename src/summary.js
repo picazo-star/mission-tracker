@@ -1,6 +1,8 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
 // Menjalankan keenam modul status secara paralel (Promise.allSettled) supaya
-// satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain.
+// satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
+// tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
+// menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
 // Setiap modul tetap menampilkan formatnya sendiri; summary menambahkan
 // hitungan modul OK dan daftar "perhatian" (aksi tertunda / data tidak
 // tersedia) yang dirangkum dari hasil tiap modul. Modul ini read-only:
@@ -23,6 +25,21 @@ const MODULES = [
   { key: "pexel", label: "PEXEL watch", run: pexelStatus, format: formatPexelStatus },
 ];
 
+// Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
+// sendiri, tapi guard ini memastikan satu modul yang menggantung (mis. RPC
+// lambat di luar timeout fetch, atau pemindaian log KGIWA yang panjang)
+// tidak menahan seluruh ringkasan selamanya. Modul yang kehabisan waktu
+// dilaporkan TIMEOUT, modul lain tetap jalan.
+export const MODULE_TIMEOUT_MS = 90000;
+
+export function runWithTimeout(promise, ms = MODULE_TIMEOUT_MS) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("timeout")), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 // Tanggal hari ini (WIB) sebagai YYYY-MM-DD.
 function todayWib() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -35,9 +52,16 @@ function todayWib() {
 
 // Kumpulkan "perhatian" dari hasil tiap modul: aksi tertunda atau data yang
 // tidak tersedia. Tidak pernah throw; modul yang gagal sudah ditandai di
-// hasil agregasi.
-function collectAlerts(results) {
+// hasil agregasi. Diekspor supaya bisa diuji dengan data sintetis.
+export function collectAlerts(results) {
   const alerts = [];
+  for (const m of MODULES) {
+    const r = results[m.key];
+    if (r && r.ok === false && r.timeout)
+      alerts.push(
+        `${m.label}: timeout — modul tidak merespons dalam ${MODULE_TIMEOUT_MS / 1000} dtk`,
+      );
+  }
   const flop = results.flop?.value;
   if (flop && flop.ok === false && flop.chainError)
     alerts.push(`FLOP: chain tidak terjangkau (${flop.chainError})`);
@@ -85,7 +109,9 @@ function collectAlerts(results) {
 
 export async function summaryStatus() {
   const date = todayWib();
-  const settled = await Promise.allSettled(MODULES.map((m) => m.run()));
+  const settled = await Promise.allSettled(
+    MODULES.map((m) => runWithTimeout(m.run())),
+  );
   const results = {};
   let modulesOk = 0;
   let modulesRan = 0;
@@ -96,9 +122,11 @@ export async function summaryStatus() {
       modulesRan += 1;
       if (s.value?.ok) modulesOk += 1;
     } else {
+      const timedOut = s.reason?.message === "timeout";
       results[m.key] = {
         ok: false,
-        error: s.reason?.message ?? String(s.reason),
+        timeout: timedOut,
+        error: timedOut ? "timeout" : (s.reason?.message ?? String(s.reason)),
       };
     }
   });
@@ -123,7 +151,7 @@ export function formatSummaryStatus(s) {
   lines.push("");
   for (const m of MODULES) {
     const r = s.results[m.key];
-    const badge = r.ok ? (r.value?.ok ? "OK" : "SEBAGIAN") : "GAGAL";
+    const badge = r.ok ? (r.value?.ok ? "OK" : "SEBAGIAN") : r.timeout ? "TIMEOUT" : "GAGAL";
     lines.push(`── ${m.label} [${badge}] ──`);
     if (r.ok) {
       lines.push(m.format(r.value));
