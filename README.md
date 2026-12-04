@@ -54,7 +54,11 @@ terjangkau, modul melaporkan error tanpa menggagalkan modul lain di summary.
 Perintah `flop` menampilkan tinggi blok finalisasi FLOP testnet dan status
 faucet (apakah sudah bisa klaim). Tanpa argumen, CLI menampilkan bantuan.
 Perintah `kgiwa` menampilkan rank, volume, dan estimasi poin EOA di launchpad
-KGIWA (GIWA Sepolia) berdasarkan seluruh event Trade on-chain.
+KGIWA (GIWA Sepolia) berdasarkan seluruh event Trade on-chain. Agregasi
+Trade di-cache lokal di `.cache/kgiwa-scan.json` (tidak ikut ke repo):
+run berikutnya hanya memindai blok baru sejak blok terakhir yang tersimpan,
+jadi `kgiwa` tetap cepat walau riwayat chain membesar. Hapus file cache itu
+untuk memaksa pemindaian penuh dari awal.
 Perintah `tzero` menampilkan saldo T0 + nilai tukarnya ke ETH menurut router
 launchpad di Base Sepolia, serta poin Season 0 bila API poin merespons.
 Perintah `vapi` menampilkan keterjangkauan endpoint Router, apakah sudah ada
@@ -67,8 +71,9 @@ Tes memakai `node:test` bawaan Node (tanpa dependensi eksternal). Formatter
 tiap modul diuji dengan data sintetis — data lengkap, data sebagian, dan
 keadaan error (RPC/API tidak terjangkau, API poin mati, cookie tidak ada) —
 plus uji asap CLI (bantuan dan perintah tak dikenal harus keluar 0 tanpa
-menyentuh jaringan) dan uji guard timeout summary (`runWithTimeout` +
-badge TIMEOUT).
+menyentuh jaringan), uji guard timeout summary (`runWithTimeout` +
+badge TIMEOUT), dan uji cache pemindaian KGIWA (serialisasi BigInt,
+penggabungan agregasi, cache rusak -> pemindaian penuh).
 
 Semua fetch memakai `AbortSignal.timeout` (FLOP 15 dtk, KGIWA 30 dtk,
 PEXEL 15 dtk, sisanya mengikuti modulnya) supaya request yang menggantung

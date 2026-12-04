@@ -7,6 +7,19 @@
 // Trade pada/sampai blok 41.648.000; Trade pertama ~blok 41.649.000.
 // Poin = estimasi volume ETH x harga ETH/USD (CoinGecko); situs KGIWA tidak
 // mempublikasikan rumus poin, jadi angka poin di sini selalu berlabel estimasi.
+// Pemindaian inkremental (4 Des 2026): agregasi per trader di-cache di
+// .cache/kgiwa-scan.json (lihat kgiwa-cache.js) — run berikutnya hanya
+// memindai blok baru sejak blok terakhir yang tersimpan, supaya waktu
+// pemindaian tidak membesar bersama tinggi chain. Hapus file cache itu
+// untuk memaksa pemindaian penuh dari awal.
+
+import {
+  loadCache,
+  saveCache,
+  buildCache,
+  deserializeVols,
+  mergeVols,
+} from "./kgiwa-cache.js";
 
 const RPC_URL = "https://sepolia-rpc.giwa.io";
 const LAUNCHPAD = "0xa3990EEaf5079D99f28d1cf008eA84b8EEeCa506";
@@ -124,11 +137,60 @@ export async function kgiwaStatus(address = EOA) {
   }
   if (Number.isInteger(out.block)) {
     try {
-      const { vols, events, chunks } = await aggregateTrades(
-        SCAN_START_BLOCK,
-        out.block,
-      );
-      out.tradeEvents = events;
+      // Pemindaian inkremental: bila cache valid dan mencakup blok yang
+      // sudah lewat, hanya blok baru yang dipindai via RPC; agregasi lama
+      // digabung dari cache. Tanpa cache (atau cache rusak/launchpad beda)
+      // jatuh ke pemindaian penuh dari SCAN_START_BLOCK.
+      const cached = await loadCache();
+      const sameLaunchpad =
+        cached !== null &&
+        cached.launchpad.toLowerCase() === LAUNCHPAD.toLowerCase();
+      const cacheUsable =
+        sameLaunchpad &&
+        cached.scannedToBlock >= SCAN_START_BLOCK &&
+        cached.scannedToBlock < out.block;
+      const cacheCurrent =
+        sameLaunchpad && cached.scannedToBlock >= out.block;
+      let vols;
+      let chunks = 0;
+      let newEvents = 0;
+      if (cacheCurrent) {
+        // Tidak ada blok baru sejak cache terakhir — tidak perlu RPC log.
+        out.scanMode = "incremental";
+        out.cachedToBlock = cached.scannedToBlock;
+        vols = deserializeVols(cached.traders);
+        out.tradeEvents = cached.tradeEvents;
+      } else {
+        const scanFrom = cacheUsable
+          ? cached.scannedToBlock + 1
+          : SCAN_START_BLOCK;
+        const fresh = await aggregateTrades(scanFrom, out.block);
+        chunks = fresh.chunks;
+        newEvents = fresh.events;
+        if (cacheUsable) {
+          out.scanMode = "incremental";
+          out.cachedToBlock = cached.scannedToBlock;
+          vols = mergeVols(deserializeVols(cached.traders), fresh.vols);
+          out.tradeEvents = cached.tradeEvents + fresh.events;
+        } else {
+          out.scanMode = "full";
+          vols = fresh.vols;
+          out.tradeEvents = fresh.events;
+          if (cached !== null)
+            out.cacheError = "cache tidak valid — pemindaian penuh";
+        }
+        // Simpan cache hasil gabungan supaya run berikutnya inkremental.
+        // Disimpan di sini (sebelum fetch harga) agar kegagalan harga
+        // tidak membuang hasil pemindaian yang mahal.
+        try {
+          await saveCache(
+            buildCache(LAUNCHPAD, out.block, out.tradeEvents, vols),
+          );
+        } catch (e) {
+          out.cacheError = `gagal menyimpan cache: ${e.message}`;
+        }
+      }
+      out.newEvents = newEvents;
       out.traders = vols.size;
       out.chunks = chunks;
       out.scanFrom = SCAN_START_BLOCK;
@@ -193,8 +255,15 @@ export function formatKgiwaStatus(s) {
   if (s.chainError) lines.push(`  chain error: ${s.chainError}`);
   if (Number.isInteger(s.tradeEvents)) {
     lines.push(
-      `  event Trade: ${s.tradeEvents} dari ${s.traders ?? "?"} trader (blok ${s.scanFrom}–${s.block}, ${s.chunks} chunk)`,
+      `  event Trade: ${s.tradeEvents} dari ${s.traders ?? "?"} trader (blok ${s.scanFrom}–${s.block}, ${s.chunks} chunk baru)`,
     );
+    if (s.scanMode === "incremental") {
+      lines.push(
+        `  scan: inkremental — cache s.d. blok ${s.cachedToBlock}, ${s.newEvents ?? 0} event baru`,
+      );
+    } else if (s.scanMode === "full") {
+      lines.push(`  scan: penuh — ${s.chunks ?? 0} chunk`);
+    }
     lines.push(
       `  total volume launchpad: ${s.totalVolumeEth.toFixed(4)} ETH` +
         (s.totalVolumeOnChainEth !== undefined
@@ -202,6 +271,7 @@ export function formatKgiwaStatus(s) {
           : ""),
     );
   }
+  if (s.cacheError) lines.push(`  cache: ${s.cacheError}`);
   if (s.totalVolumeError)
     lines.push(`  totalVolume error: ${s.totalVolumeError}`);
   if (s.top?.length) {
