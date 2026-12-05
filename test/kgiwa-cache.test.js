@@ -8,7 +8,10 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  CACHE_MAX_AGE_MS,
   CACHE_VERSION,
+  cacheAgeMs,
+  isCacheStale,
   loadCache,
   saveCache,
   buildCache,
@@ -68,6 +71,47 @@ describe("mergeVols", () => {
   });
 });
 
+describe("cacheAgeMs / isCacheStale", () => {
+  const NOW = Date.parse("2026-12-05T02:00:00.000Z");
+  const DAY = 24 * 60 * 60 * 1000;
+  const cacheAt = (iso) => ({ updatedAt: iso });
+
+  it("umur 7 hari tepat pada batas maksimum", () => {
+    assert.equal(CACHE_MAX_AGE_MS, 7 * DAY);
+    assert.equal(cacheAgeMs(cacheAt("2026-12-04T02:00:00.000Z"), NOW), 1 * DAY);
+    assert.equal(isCacheStale(cacheAt("2026-12-04T02:00:00.000Z"), NOW), false);
+  });
+
+  it("kedaluwarsa bila lebih tua dari 7 hari", () => {
+    assert.equal(isCacheStale(cacheAt("2026-11-27T02:00:00.000Z"), NOW), true);
+    assert.equal(isCacheStale(cacheAt("2026-11-28T02:00:00.001Z"), NOW), false);
+  });
+
+  it("fail-closed: tanpa stempel waktu atau tanggal tidak valid -> kedaluwarsa", () => {
+    assert.equal(cacheAgeMs({}), null);
+    assert.equal(cacheAgeMs(cacheAt("bukan-tanggal")), null);
+    assert.equal(isCacheStale({}), true);
+    assert.equal(isCacheStale(null), true);
+    assert.equal(isCacheStale(cacheAt("bukan-tanggal")), true);
+  });
+
+  it("batas umur bisa diubah pemanggil", () => {
+    const c = cacheAt("2026-12-04T02:00:00.000Z");
+    assert.equal(isCacheStale(c, NOW, 12 * 60 * 60 * 1000), true);
+    assert.equal(isCacheStale(c, NOW, 30 * DAY), false);
+  });
+});
+
+describe("buildCache updatedAt", () => {
+  it("menyertakan stempel waktu ISO yang valid dan dekat dengan sekarang", () => {
+    const before = Date.now();
+    const cache = buildCache(LAUNCHPAD, 41650000, 120, sampleVols());
+    const after = Date.now();
+    const t = Date.parse(cache.updatedAt);
+    assert.ok(!Number.isNaN(t));
+    assert.ok(t >= before && t <= after);
+  });
+});
 describe("loadCache / saveCache", () => {
   let dir;
   let path;
@@ -94,6 +138,22 @@ describe("loadCache / saveCache", () => {
     assert.equal(loaded.tradeEvents, 120);
     const vols = deserializeVols(loaded.traders);
     assert.equal(vols.get(TRADER_A).vol, 1234567890123456789n);
+  });
+
+  it("mengisi updatedAt dari mtime file untuk cache format lama", async () => {
+    const oldCache = {
+      version: CACHE_VERSION,
+      launchpad: LAUNCHPAD,
+      scannedToBlock: 41650000,
+      tradeEvents: 120,
+      traders: {},
+    };
+    await writeFile(path, JSON.stringify(oldCache), "utf8");
+    const loaded = await loadCache(path);
+    assert.ok(loaded !== null);
+    assert.equal(typeof loaded.updatedAt, "string");
+    assert.ok(!Number.isNaN(Date.parse(loaded.updatedAt)));
+    assert.equal(loaded.scannedToBlock, 41650000);
   });
 
   it("mengembalikan null untuk JSON rusak, versi salah, atau bentuk salah", async () => {
@@ -141,5 +201,42 @@ describe("formatKgiwaStatus (scan inkremental)", () => {
     });
     assert.match(out, /scan: penuh — 11 chunk/);
     assert.match(out, /cache: cache tidak valid — pemindaian penuh/);
+  });
+
+  it("menampilkan alasan pemindaian penuh saat cache kedaluwarsa + drift nol", () => {
+    const out = formatKgiwaStatus({
+      ...base,
+      scanMode: "full",
+      chunks: 141,
+      cacheStale: true,
+      cacheAgeDays: 8.5,
+      cacheMaxAgeDays: 7,
+      cacheDrift: { events: 0, volumeEth: 0 },
+    });
+    assert.match(out, /scan: penuh — 141 chunk \(cache kedaluwarsa 8\.5 hari > maks 7 hari — validasi ulang\)/);
+    assert.match(out, /drift cache vs rantai: 0 event, 0\.0000 ETH \(cache cocok dengan rantai\)/);
+  });
+
+  it("menampilkan drift bukan nol saat pemindaian penuh memperbaiki agregasi", () => {
+    const out = formatKgiwaStatus({
+      ...base,
+      scanMode: "full",
+      chunks: 141,
+      cacheStale: true,
+      cacheAgeDays: 9,
+      cacheMaxAgeDays: 7,
+      cacheDrift: { events: 3, volumeEth: -0.25 },
+    });
+    assert.match(out, /drift cache vs rantai: \+3 event, -0\.2500 ETH — agregasi lama diperbaiki/);
+  });
+
+  it("menampilkan catatan pemindaian penuh yang dipaksa --full", () => {
+    const out = formatKgiwaStatus({
+      ...base,
+      scanMode: "full",
+      chunks: 141,
+      forcedFull: true,
+    });
+    assert.match(out, /scan: penuh — 141 chunk \(dipaksa --full\)/);
   });
 });

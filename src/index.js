@@ -19,7 +19,8 @@ if (cmd === "flop") {
 }
 
 if (cmd === "kgiwa") {
-  const s = await kgiwaStatus();
+  const forceFull = process.argv.slice(3).includes("--full");
+  const s = await kgiwaStatus(undefined, { forceFull });
   console.log(formatKgiwaStatus(s));
   process.exit(s.ok ? 0 : 1);
 }
@@ -59,7 +60,8 @@ Pemakaian: node src/index.js <perintah>
 
 Perintah:
   flop   Status FLOP testnet (blok + faucet)
-  kgiwa  Status KGIWA (rank/volume/poin)
+  kgiwa  Status KGIWA (rank/volume/poin) — tambah --full untuk
+         memaksa pemindaian penuh (validasi ulang cache)
   tzero  Status Tzero (poin + nilai T0)
   aura   Status Aura (poin + streak)
   vapi   Status vAPI Router (request hari ini + quest)

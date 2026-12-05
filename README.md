@@ -57,8 +57,12 @@ Perintah `kgiwa` menampilkan rank, volume, dan estimasi poin EOA di launchpad
 KGIWA (GIWA Sepolia) berdasarkan seluruh event Trade on-chain. Agregasi
 Trade di-cache lokal di `.cache/kgiwa-scan.json` (tidak ikut ke repo):
 run berikutnya hanya memindai blok baru sejak blok terakhir yang tersimpan,
-jadi `kgiwa` tetap cepat walau riwayat chain membesar. Hapus file cache itu
-untuk memaksa pemindaian penuh dari awal.
+jadi `kgiwa` tetap cepat walau riwayat chain membesar. Cache yang lebih tua
+dari 7 hari otomatis divalidasi ulang dengan pemindaian penuh — hasil penuh
+dibandingkan dengan agregasi cache lama dan selisihnya dilaporkan sebagai
+drift, supaya event yang terlewat atau reorg ketahuan. `kgiwa --full`
+memaksa pemindaian penuh kapan pun. Hapus file cache itu untuk memaksa
+pemindaian penuh dari awal.
 Perintah `tzero` menampilkan saldo T0 + nilai tukarnya ke ETH menurut router
 launchpad di Base Sepolia, serta poin Season 0 bila API poin merespons.
 Perintah `vapi` menampilkan keterjangkauan endpoint Router, apakah sudah ada
@@ -73,7 +77,9 @@ keadaan error (RPC/API tidak terjangkau, API poin mati, cookie tidak ada) —
 plus uji asap CLI (bantuan dan perintah tak dikenal harus keluar 0 tanpa
 menyentuh jaringan), uji guard timeout summary (`runWithTimeout` +
 badge TIMEOUT), dan uji cache pemindaian KGIWA (serialisasi BigInt,
-penggabungan agregasi, cache rusak -> pemindaian penuh).
+penggabungan agregasi, cache rusak -> pemindaian penuh, TTL cache 7 hari +
+stempel waktu dari mtime file lama, baris format scan penuh saat cache
+kedaluwarsa / dipaksa `--full` / drift bukan nol).
 
 Semua fetch memakai `AbortSignal.timeout` (FLOP 15 dtk, KGIWA 30 dtk,
 PEXEL 15 dtk, sisanya mengikuti modulnya) supaya request yang menggantung

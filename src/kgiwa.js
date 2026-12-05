@@ -12,8 +12,16 @@
 // memindai blok baru sejak blok terakhir yang tersimpan, supaya waktu
 // pemindaian tidak membesar bersama tinggi chain. Hapus file cache itu
 // untuk memaksa pemindaian penuh dari awal.
+// Validasi ulang berkala (5 Des 2026): cache yang lebih tua dari 7 hari
+// (CACHE_MAX_AGE_MS) otomatis divalidasi ulang dengan pemindaian penuh,
+// dan hasil penuh dibandingkan dengan agregasi cache lama — selisihnya
+// dilaporkan sebagai drift, supaya event yang terlewat / reorg ketahuan.
+// `opts.forceFull` (CLI: `kgiwa --full`) memaksa pemindaian penuh kapan pun.
 
 import {
+  CACHE_MAX_AGE_MS,
+  cacheAgeMs,
+  isCacheStale,
   loadCache,
   saveCache,
   buildCache,
@@ -121,7 +129,8 @@ async function aggregateTrades(fromBlock, toBlock) {
   return { vols, events, chunks: ranges.length };
 }
 
-export async function kgiwaStatus(address = EOA) {
+export async function kgiwaStatus(address = EOA, opts = {}) {
+  const forceFull = opts.forceFull === true;
   const out = {
     chain: "giwa_sepolia",
     chainId: 91342,
@@ -151,33 +160,80 @@ export async function kgiwaStatus(address = EOA) {
         cached.scannedToBlock < out.block;
       const cacheCurrent =
         sameLaunchpad && cached.scannedToBlock >= out.block;
+      // Validasi ulang berkala: cache yang kedaluwarsa (atau --full) tidak
+      // dipakai sebagai dasar — pemindaian penuh dari awal, lalu hasilnya
+      // dibandingkan dengan agregasi cache lama untuk mendeteksi drift.
+      const cacheStale = sameLaunchpad && isCacheStale(cached);
+      const forceRescan = forceFull || cacheStale;
       let vols;
       let chunks = 0;
       let newEvents = 0;
-      if (cacheCurrent) {
+      if (cacheCurrent && !forceRescan) {
         // Tidak ada blok baru sejak cache terakhir — tidak perlu RPC log.
         out.scanMode = "incremental";
         out.cachedToBlock = cached.scannedToBlock;
         vols = deserializeVols(cached.traders);
         out.tradeEvents = cached.tradeEvents;
       } else {
-        const scanFrom = cacheUsable
+        const incremental = cacheUsable && !forceRescan;
+        const scanFrom = incremental
           ? cached.scannedToBlock + 1
           : SCAN_START_BLOCK;
-        const fresh = await aggregateTrades(scanFrom, out.block);
-        chunks = fresh.chunks;
-        newEvents = fresh.events;
-        if (cacheUsable) {
+        if (incremental) {
+          const fresh = await aggregateTrades(scanFrom, out.block);
+          chunks = fresh.chunks;
+          newEvents = fresh.events;
           out.scanMode = "incremental";
           out.cachedToBlock = cached.scannedToBlock;
           vols = mergeVols(deserializeVols(cached.traders), fresh.vols);
           out.tradeEvents = cached.tradeEvents + fresh.events;
         } else {
           out.scanMode = "full";
-          vols = fresh.vols;
-          out.tradeEvents = fresh.events;
-          if (cached !== null)
+          if (cached !== null && !forceRescan && !cacheStale)
             out.cacheError = "cache tidak valid — pemindaian penuh";
+          if (forceFull) out.forcedFull = true;
+          if (cacheStale) {
+            const ageDays = cacheAgeMs(cached);
+            out.cacheStale = true;
+            out.cacheAgeDays =
+              ageDays === null ? null : ageDays / 86400000;
+            out.cacheMaxAgeDays = CACHE_MAX_AGE_MS / 86400000;
+          }
+          // Drift: pindai ulang rentang yang sudah dicakup cache secara
+          // terpisah, lalu bandingkan dengan agregasi cache lama pada
+          // blok yang sama — selisih menandakan event terlewat / reorg.
+          // Rentang baru (di luar cache) dipindai terpisah supaya tidak
+          // ikut terhitung sebagai drift.
+          const driftTo = Math.min(cached?.scannedToBlock ?? 0, out.block);
+          if (cacheStale && driftTo >= SCAN_START_BLOCK) {
+            const oldRange = await aggregateTrades(SCAN_START_BLOCK, driftTo);
+            const newRange =
+              driftTo < out.block
+                ? await aggregateTrades(driftTo + 1, out.block)
+                : { vols: new Map(), events: 0, chunks: 0 };
+            chunks = oldRange.chunks + newRange.chunks;
+            newEvents = newRange.events;
+            vols = mergeVols(oldRange.vols, newRange.vols);
+            out.tradeEvents = oldRange.events + newRange.events;
+            const oldVols = deserializeVols(cached.traders);
+            const oldVolEth =
+              Number([...oldVols.values()].reduce((s, r) => s + r.vol, 0n)) /
+              1e18;
+            const oldRangeVolEth =
+              Number(
+                [...oldRange.vols.values()].reduce((s, r) => s + r.vol, 0n),
+              ) / 1e18;
+            out.cacheDrift = {
+              events: oldRange.events - cached.tradeEvents,
+              volumeEth: oldRangeVolEth - oldVolEth,
+            };
+          } else {
+            const fresh = await aggregateTrades(scanFrom, out.block);
+            chunks = fresh.chunks;
+            newEvents = fresh.events;
+            vols = fresh.vols;
+            out.tradeEvents = fresh.events;
+          }
         }
         // Simpan cache hasil gabungan supaya run berikutnya inkremental.
         // Disimpan di sini (sebelum fetch harga) agar kegagalan harga
@@ -262,7 +318,25 @@ export function formatKgiwaStatus(s) {
         `  scan: inkremental — cache s.d. blok ${s.cachedToBlock}, ${s.newEvents ?? 0} event baru`,
       );
     } else if (s.scanMode === "full") {
-      lines.push(`  scan: penuh — ${s.chunks ?? 0} chunk`);
+      let note = `  scan: penuh — ${s.chunks ?? 0} chunk`;
+      if (s.forcedFull) note += " (dipaksa --full)";
+      else if (s.cacheStale)
+        note += ` (cache kedaluwarsa ${s.cacheAgeDays !== null && s.cacheAgeDays !== undefined ? s.cacheAgeDays.toFixed(1) : "?"} hari > maks ${s.cacheMaxAgeDays ?? "?"} hari — validasi ulang)`;
+      lines.push(note);
+      if (s.cacheDrift) {
+        const d = s.cacheDrift;
+        const ev = d.events > 0 ? `+${d.events}` : `${d.events}`;
+        const vol =
+          d.volumeEth > 0
+            ? `+${d.volumeEth.toFixed(4)}`
+            : d.volumeEth.toFixed(4);
+        lines.push(
+          `  drift cache vs rantai: ${ev} event, ${vol} ETH` +
+            (d.events === 0 && d.volumeEth === 0
+              ? " (cache cocok dengan rantai)"
+              : " — agregasi lama diperbaiki"),
+        );
+      }
     }
     lines.push(
       `  total volume launchpad: ${s.totalVolumeEth.toFixed(4)} ETH` +

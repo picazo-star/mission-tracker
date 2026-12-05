@@ -8,12 +8,23 @@
 // Cache yang rusak / versi lama / launchpad berbeda / blok di luar rentang
 // dianggap tidak ada -> pemindaian penuh, lalu cache ditulis ulang.
 // Cache bersifat lokal per mesin dan tidak pernah di-push ke repo.
+// Validasi ulang berkala (5 Des 2026): cache yang lebih tua dari
+// CACHE_MAX_AGE_MS dianggap kedaluwarsa — pemindaian penuh berikutnya
+// memvalidasi ulang agregasi dari awal, supaya drift cache vs rantai
+// (mis. reorg / event yang terlewat) tidak menumpuk tanpa terdeteksi.
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const CACHE_VERSION = 1;
+
+// Umur maksimum cache sebelum wajib divalidasi ulang dengan pemindaian
+// penuh: 7 hari. Alasan: reorg di GIWA Sepolia tidak mungkin sedalam itu,
+// tapi agregasi yang hanya menumpuk inkremental tidak pernah memeriksa
+// ulang blok lama — tanpa batas umur, satu event yang terlewat (mis. RPC
+// error di tengah batch) akan salah selamanya.
+export const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 // Lokasi default: <repo>/.cache/kgiwa-scan.json (relatif terhadap modul ini).
 export const DEFAULT_CACHE_PATH = fileURLToPath(
@@ -24,12 +35,15 @@ export const DEFAULT_CACHE_PATH = fileURLToPath(
 // {
 //   version: 1,
 //   launchpad: "0x...",
+//   updatedAt: "2026-12-05T02:00:00.000Z", // ISO; kapan cache terakhir ditulis
 //   scannedToBlock: 41650000,      // blok terakhir yang sudah diagregasi
 //   tradeEvents: 12345,            // jumlah event Trade yang sudah diagregasi
 //   traders: {
 //     "0xabc...": { vol: "123", trades: 4, buyVol: "100", sellVol: "23" }
 //   }
 // }
+// Cache v1 lama tanpa `updatedAt` tetap dibaca: umurnya diambil dari mtime
+// file saat dimuat (lihat loadCache).
 
 function isValidCacheShape(c) {
   return (
@@ -47,14 +61,46 @@ function isValidCacheShape(c) {
 
 // Muat cache; kembalikan null bila file tidak ada, rusak, atau tidak valid.
 // Tidak pernah throw: pemanggil selalu jatuh ke pemindaian penuh.
+// Cache tanpa `updatedAt` (format lama) mendapat stempel dari mtime file,
+// supaya umurnya tetap bisa dihitung oleh isCacheStale.
 export async function loadCache(path = DEFAULT_CACHE_PATH) {
   try {
     const raw = await readFile(path, "utf8");
     const parsed = JSON.parse(raw);
-    return isValidCacheShape(parsed) ? parsed : null;
+    if (!isValidCacheShape(parsed)) return null;
+    if (typeof parsed.updatedAt !== "string") {
+      try {
+        const st = await stat(path);
+        parsed.updatedAt = new Date(st.mtimeMs).toISOString();
+      } catch {
+        // Tanpa stempel waktu, umur tidak diketahui -> dianggap kedaluwarsa.
+      }
+    }
+    return parsed;
   } catch {
     return null;
   }
+}
+
+// Umur cache dalam milidetik; null bila stempel waktu tidak ada / tidak valid.
+export function cacheAgeMs(cache, nowMs = Date.now()) {
+  if (!cache || typeof cache.updatedAt !== "string") return null;
+  const t = Date.parse(cache.updatedAt);
+  if (Number.isNaN(t)) return null;
+  return nowMs - t;
+}
+
+// Apakah cache sudah kedaluwarsa dan wajib divalidasi ulang dengan
+// pemindaian penuh. Fail-closed: umur yang tidak diketahui dianggap
+// kedaluwarsa — lebih baik satu pemindaian penuh yang lambat daripada
+// agregasi yang salah selamanya.
+export function isCacheStale(
+  cache,
+  nowMs = Date.now(),
+  maxAgeMs = CACHE_MAX_AGE_MS,
+) {
+  const age = cacheAgeMs(cache, nowMs);
+  return age === null || age > maxAgeMs;
 }
 
 // Simpan cache; buat direktori induk bila belum ada.
@@ -114,6 +160,7 @@ export function buildCache(launchpad, scannedToBlock, tradeEvents, vols) {
   return {
     version: CACHE_VERSION,
     launchpad: launchpad.toLowerCase(),
+    updatedAt: new Date().toISOString(),
     scannedToBlock,
     tradeEvents,
     traders: serializeVols(vols),
