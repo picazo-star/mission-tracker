@@ -18,6 +18,7 @@ describe("CLI", () => {
     assert.match(stdout, /mission-tracker v0\.1\.0/);
     assert.match(stdout, /Perintah:/);
     assert.match(stdout, /summary/);
+    assert.match(stdout, /firstprint/);
   });
 
   it("perintah 'help' menampilkan bantuan dan keluar 0", async () => {

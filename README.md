@@ -29,7 +29,13 @@ dashboard.
   sangat kecil (~$5) sehingga harga tampil tidak bisa dipercaya; pair
   utama = pair likuiditas tertinggi, dipakai konsisten agar pergantian pair
   tidak terbaca sebagai lonjakan harga. Tidak pernah dibeli/dijual.
-- **summary** — menjalankan keenam modul di atas secara paralel dan menampilkan
+- **Firstprint** — Season 2: poin (saldo), streak klaim harian, prediksi
+  terbuka + stake, poin season, dan saldo TestFPT on-chain (Solana testnet).
+  Poin/streak via API resmi, butuh cookie sesi dari
+  `~/workspace/firstprint/session.json` (akun edenpikaso) — tanpa sesi, poin
+  dilaporkan "tidak tersedia" dan saldo TestFPT tetap dibaca bila wallet
+  diketahui; tanpa wallet pun modul tetap melaporkan poin dari API.
+- **summary** — menjalankan ketujuh modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -43,6 +49,7 @@ node src/index.js tzero
 node src/index.js aura
 node src/index.js vapi
 node src/index.js pexel
+node src/index.js firstprint
 node src/index.js summary
 ```
 
@@ -68,6 +75,10 @@ launchpad di Base Sepolia, serta poin Season 0 bila API poin merespons.
 Perintah `vapi` menampilkan keterjangkauan endpoint Router, apakah sudah ada
 request Router hari ini, dan status quest + streak vAPI (read-only, tanpa
 key).
+Perintah `firstprint` menampilkan poin (saldo), streak klaim harian, prediksi
+terbuka + stake, poin season, dan saldo TestFPT on-chain. Poin di sini
+adalah saldo — stake prediksi menguranginya, dan poin season baru masuk
+saat prediksi settle.
 
 ## Pengujian
 

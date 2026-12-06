@@ -15,6 +15,7 @@
     "aura": "node src/index.js aura",
     "vapi": "node src/index.js vapi",
     "pexel": "node src/index.js pexel",
+    "firstprint": "node src/index.js firstprint",
     "summary": "node src/index.js summary"
   },
   "engines": {

@@ -13,6 +13,7 @@ import { formatAuraStatus } from "../src/aura.js";
 import { formatVapiStatus } from "../src/vapi.js";
 import { formatSummaryStatus, collectAlerts, runWithTimeout } from "../src/summary.js";
 import { formatPexelStatus } from "../src/pexel.js";
+import { formatFirstprintStatus } from "../src/firstprint.js";
 
 const EOA = "0xb5d931634cEB47Bbf983f01a3F4bD75D081AB32b";
 
@@ -250,14 +251,91 @@ describe("formatVapiStatus", () => {
   });
 });
 
+describe("formatFirstprintStatus", () => {
+  const base = {
+    username: "edenpikaso",
+    accountId: "d52ed271-70de-43e8-a5f8-6d03f94bd89a",
+    wallet: "F3aX7RiwKesrZvxhvZqkWNepf983kU88U3mHYLXmaJdq",
+    points: 550,
+    canClaimDaily: false,
+    daily: { streak: 4, claimedToday: true, nextDay: 5, next: 150, max: 200 },
+    openPredictions: { markets: 14, staked: 1400 },
+    marketsPlayed: 14,
+    settled: 0,
+    wins: 0,
+    losses: 0,
+    season: {
+      season: 2,
+      pool: 30000000,
+      points: 0,
+      calls: 0,
+      wins: 0,
+      rank: null,
+      players: 4940,
+      top: 380,
+    },
+    testFptBalance: 1950,
+  };
+
+  it("menampilkan poin, streak, prediksi terbuka, dan saldo TestFPT saat data lengkap", () => {
+    const out = formatFirstprintStatus(base);
+    assert.match(out, /Firstprint — Season 2 \(pool 30\.000\.000 \$FPT\)/);
+    assert.match(out, /akun: edenpikaso \(d52ed271…\)/);
+    assert.match(out, /poin \(saldo\): 550/);
+    assert.match(out, /streak klaim harian: 4 hari — klaim hari ini SUDAH \(berikutnya hari ke-5: \+150\)/);
+    assert.match(out, /klaim harian: tidak tersedia/);
+    assert.match(out, /prediksi terbuka: 14 \(stake 1\.400 TestFPT\)/);
+    assert.match(out, /prediksi dimainkan: 14 \(selesai: 0, menang: 0, kalah: 0\)/);
+    assert.match(out, /poin season: 0 \(peringkat: - \/ 4\.940 pemain, top 380\)/);
+    assert.match(out, /saldo TestFPT: 1\.950 \(on-chain, Solana testnet\)/);
+    assert.match(out, /wallet: F3aX7R…aJdq/);
+  });
+
+  it("menampilkan klaim TERSEDIA saat canClaimDaily benar dan klaim belum diambil", () => {
+    const out = formatFirstprintStatus({
+      ...base,
+      canClaimDaily: true,
+      daily: { streak: 4, claimedToday: false, nextDay: 5, next: 150, max: 200 },
+    });
+    assert.match(out, /streak klaim harian: 4 hari — klaim hari ini BELUM/);
+    assert.match(out, /klaim harian: TERSEDIA/);
+  });
+
+  it("menampilkan 'tidak tersedia' tanpa sesi dan tanpa baris streak", () => {
+    const out = formatFirstprintStatus({
+      pointsError:
+        "tanpa sesi Firstprint (session.json tidak ada / kosong — login dulu di firstprint.fun)",
+    });
+    assert.match(out, /poin: tidak tersedia \(tanpa sesi Firstprint/);
+    assert.match(out, /klaim harian: tidak tersedia/);
+    assert.doesNotMatch(out, /streak klaim harian/);
+    assert.doesNotMatch(out, /saldo TestFPT/);
+  });
+
+  it("menampilkan error API saat /api/me gagal", () => {
+    const out = formatFirstprintStatus({ pointsError: "HTTP 500" });
+    assert.match(out, /poin: tidak tersedia \(HTTP 500\)/);
+    assert.doesNotMatch(out, /prediksi terbuka/);
+  });
+
+  it("menampilkan error saldo TestFPT saat RPC tidak terbaca", () => {
+    const out = formatFirstprintStatus({
+      ...base,
+      testFptBalance: undefined,
+      testFptError: "saldo TestFPT tidak terbaca (RPC Solana testnet)",
+    });
+    assert.match(out, /saldo TestFPT: tidak tersedia \(saldo TestFPT tidak terbaca/);
+  });
+});
+
 describe("formatSummaryStatus", () => {
   it("menampilkan badge per modul dan daftar perhatian", () => {
     const flopValue = { ok: true, block: 464541, finalized: 464400, faucetReady: true, fundingOk: true };
     const out = formatSummaryStatus({
       date: "2026-12-01",
-      modulesTotal: 6,
-      modulesRan: 6,
-      modulesOk: 3,
+      modulesTotal: 7,
+      modulesRan: 7,
+      modulesOk: 4,
       alerts: ["Tzero: nilai T0 0.2348 ETH masih di bawah target jual 1,1 ETH"],
       results: {
         flop: { ok: true, value: flopValue },
@@ -337,14 +415,35 @@ describe("formatSummaryStatus", () => {
             alerts: [],
           },
         },
+        firstprint: {
+          ok: true,
+          value: {
+            ok: true,
+            username: "edenpikaso",
+            accountId: "d52ed271-70de-43e8-a5f8-6d03f94bd89a",
+            wallet: "F3aX7RiwKesrZvxhvZqkWNepf983kU88U3mHYLXmaJdq",
+            points: 550,
+            canClaimDaily: false,
+            daily: { streak: 4, claimedToday: true, nextDay: 5, next: 150, max: 200 },
+            openPredictions: { markets: 14, staked: 1400 },
+            marketsPlayed: 14,
+            settled: 0,
+            wins: 0,
+            losses: 0,
+            season: { season: 2, pool: 30000000, points: 0, calls: 0, wins: 0, rank: null, players: 4940, top: 380 },
+            testFptBalance: 1950,
+          },
+        },
       },
     });
     assert.match(out, /Ringkasan misi — 2026-12-01 \(WIB\)/);
-    assert.match(out, /modul OK: 3\/6 \(jalan: 6\/6\)/);
+    assert.match(out, /modul OK: 4\/7 \(jalan: 7\/7\)/);
     assert.match(out, /── FLOP testnet \[OK\] ──/);
     assert.match(out, /── KGIWA \[GAGAL\] ──/);
     assert.match(out, /error: fetch failed/);
     assert.match(out, /── Tzero \[OK\] ──/);
+    assert.match(out, /── Firstprint \[OK\] ──/);
+    assert.match(out, /poin \(saldo\): 550/);
     assert.match(out, /Perhatian:\n  - Tzero: nilai T0 0\.2348 ETH masih di bawah target jual 1,1 ETH/);
   });
 
@@ -352,9 +451,9 @@ describe("formatSummaryStatus", () => {
     const flopValue = { block: 1, finalized: 1, faucetReady: true, fundingOk: true };
     const out = formatSummaryStatus({
       date: "2026-12-01",
-      modulesTotal: 6,
-      modulesRan: 6,
-      modulesOk: 6,
+      modulesTotal: 7,
+      modulesRan: 7,
+      modulesOk: 7,
       alerts: [],
       results: {
         flop: { ok: true, value: flopValue },
@@ -430,18 +529,36 @@ describe("formatSummaryStatus", () => {
             alerts: [],
           },
         },
+        firstprint: {
+          ok: true,
+          value: {
+            ok: true,
+            username: "edenpikaso",
+            points: 550,
+            canClaimDaily: false,
+            daily: { streak: 4, claimedToday: true, nextDay: 5, next: 150, max: 200 },
+            openPredictions: { markets: 14, staked: 1400 },
+            marketsPlayed: 14,
+            settled: 0,
+            wins: 0,
+            losses: 0,
+            season: { season: 2, pool: 30000000, points: 0, calls: 0, wins: 0, rank: null, players: 4940, top: 380 },
+            testFptBalance: 1950,
+          },
+        },
       },
     });
-    assert.match(out, /modul OK: 6\/6/);
+    assert.match(out, /modul OK: 7\/7/);
+    assert.match(out, /── Firstprint \[OK\] ──/);
     assert.match(out, /Perhatian: tidak ada — semua modul OK dan tidak ada aksi tertunda\./);
   });
 
   it("menampilkan badge TIMEOUT untuk modul yang kehabisan waktu", () => {
     const out = formatSummaryStatus({
       date: "2026-12-03",
-      modulesTotal: 6,
-      modulesRan: 5,
-      modulesOk: 5,
+      modulesTotal: 7,
+      modulesRan: 6,
+      modulesOk: 6,
       alerts: ["FLOP testnet: timeout — modul tidak merespons dalam 90 dtk"],
       results: {
         flop: { ok: false, timeout: true, error: "timeout" },
@@ -450,12 +567,13 @@ describe("formatSummaryStatus", () => {
         aura: { ok: true, value: { token: "0x0", pool: "0x0", address: EOA, minPointsEligible: 10000, streakTarget: 7, block: 1, points: 20000, streak: 7 } },
         vapi: { ok: true, value: { date: "2026-12-03", routerReachable: true, routerHttp: 200, todayLog: { found: true, model: "venice/llama-3.2-3b", http: 200 }, questFiveDays: { name: "Use Router on 5 different days", points: 600, done: true, days: ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28"] }, questThreeModels: { name: "Try 3 different models", points: 300, done: true, models: ["0g/glm-5.3", "venice/deepseek-v4-flash", "venice/llama-3.2-3b"] }, streakDays: 6, streakTarget: 7, streakDay7Date: "2026-11-29", keyRevokePending: false } },
         pexel: { ok: true, value: { ok: true, token: "0x3Ba46dBAea8f58cb3bd35B252c3977bC250090c7", chain: "bsc", pairs: 2, priceUsd: 0.00005968, priceChange24hPct: 0, liquidityUsd: 4.7, volume24hUsd: 2.65, txns24h: { buys: 12, sells: 5, total: 17 }, mainPair: { pairAddress: "0x1111111111111111111111111111111111111111", dexId: "uniswap", quoteSymbol: "USDT", liquidityUsd: 4.25 }, alerts: [] } },
+        firstprint: { ok: true, value: { ok: true, username: "edenpikaso", points: 550, canClaimDaily: false, daily: { streak: 4, claimedToday: true, nextDay: 5, next: 150, max: 200 }, openPredictions: { markets: 14, staked: 1400 }, marketsPlayed: 14, settled: 0, wins: 0, losses: 0, season: { season: 2, pool: 30000000, points: 0, calls: 0, wins: 0, rank: null, players: 4940, top: 380 }, testFptBalance: 1950 } },
       },
     });
     assert.match(out, /── FLOP testnet \[TIMEOUT\] ──/);
     assert.match(out, /error: timeout/);
     assert.match(out, /FLOP testnet: timeout — modul tidak merespons dalam 90 dtk/);
-    assert.match(out, /modul OK: 5\/6 \(jalan: 5\/6\)/);
+    assert.match(out, /modul OK: 6\/7 \(jalan: 6\/7\)/);
   });
 });
 

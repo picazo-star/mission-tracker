@@ -8,6 +8,7 @@ import { tzeroStatus, formatTzeroStatus } from "./tzero.js";
 import { auraStatus, formatAuraStatus } from "./aura.js";
 import { vapiStatus, formatVapiStatus } from "./vapi.js";
 import { pexelStatus, formatPexelStatus } from "./pexel.js";
+import { firstprintStatus, formatFirstprintStatus } from "./firstprint.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -49,6 +50,12 @@ if (cmd === "pexel") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "firstprint") {
+  const s = await firstprintStatus();
+  console.log(formatFirstprintStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -66,5 +73,6 @@ Perintah:
   aura   Status Aura (poin + streak)
   vapi   Status vAPI Router (request hari ini + quest)
   pexel  Status PEXEL watch-only (harga/likuiditas/volume 24j + alert)
+  firstprint Status Firstprint (poin/streak/prediksi + saldo TestFPT)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);
