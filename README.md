@@ -79,6 +79,9 @@ Perintah `firstprint` menampilkan poin (saldo), streak klaim harian, prediksi
 terbuka + stake, poin season, dan saldo TestFPT on-chain. Poin di sini
 adalah saldo — stake prediksi menguranginya, dan poin season baru masuk
 saat prediksi settle.
+Perintah `dialectica` menampilkan jawaban terverifikasi atas 7 pertanyaan
+Edy (Q1–Q7) lewat CLI `trued` publik — monitor-only, tanpa sesi login dan
+tanpa saldo $TRUED (saldo hanya terbaca lewat browser).
 
 ## Pengujian
 

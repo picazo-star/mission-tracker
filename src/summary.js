@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan ketujuh modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kedelapan modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -16,6 +16,7 @@ import { auraStatus, formatAuraStatus } from "./aura.js";
 import { vapiStatus, formatVapiStatus } from "./vapi.js";
 import { pexelStatus, formatPexelStatus } from "./pexel.js";
 import { firstprintStatus, formatFirstprintStatus } from "./firstprint.js";
+import { dialecticaStatus, formatDialecticaStatus } from "./dialectica.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -25,6 +26,7 @@ const MODULES = [
   { key: "vapi", label: "vAPI Router", run: vapiStatus, format: formatVapiStatus },
   { key: "pexel", label: "PEXEL watch", run: pexelStatus, format: formatPexelStatus },
   { key: "firstprint", label: "Firstprint", run: firstprintStatus, format: formatFirstprintStatus },
+  { key: "dialectica", label: "Dialectica", run: dialecticaStatus, format: formatDialecticaStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -111,6 +113,11 @@ export function collectAlerts(results) {
     alerts.push(`Firstprint: poin tidak tersedia (${fp.pointsError})`);
   if (fp?.canClaimDaily)
     alerts.push("Firstprint: klaim harian TERSEDIA");
+  const dc = results.dialectica?.value;
+  if (dc && dc.questionsRead < dc.questionsTotal)
+    alerts.push(
+      `Dialectica: hanya ${dc.questionsRead}/${dc.questionsTotal} pertanyaan terbaca`,
+    );
   return alerts;
 }
 
@@ -158,9 +165,17 @@ export function formatSummaryStatus(s) {
   lines.push("");
   for (const m of MODULES) {
     const r = s.results[m.key];
-    const badge = r.ok ? (r.value?.ok ? "OK" : "SEBAGIAN") : r.timeout ? "TIMEOUT" : "GAGAL";
+    const badge = !r
+      ? "GAGAL"
+      : r.ok
+        ? (r.value?.ok ? "OK" : "SEBAGIAN")
+        : r.timeout
+          ? "TIMEOUT"
+          : "GAGAL";
     lines.push(`── ${m.label} [${badge}] ──`);
-    if (r.ok) {
+    if (!r) {
+      lines.push("  error: hasil modul tidak ada");
+    } else if (r.ok) {
       lines.push(m.format(r.value));
     } else {
       lines.push(`  error: ${r.error}`);

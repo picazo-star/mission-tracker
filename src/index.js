@@ -9,6 +9,7 @@ import { auraStatus, formatAuraStatus } from "./aura.js";
 import { vapiStatus, formatVapiStatus } from "./vapi.js";
 import { pexelStatus, formatPexelStatus } from "./pexel.js";
 import { firstprintStatus, formatFirstprintStatus } from "./firstprint.js";
+import { dialecticaStatus, formatDialecticaStatus } from "./dialectica.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -56,6 +57,12 @@ if (cmd === "firstprint") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "dialectica") {
+  const s = await dialecticaStatus();
+  console.log(formatDialecticaStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -74,5 +81,6 @@ Perintah:
   vapi   Status vAPI Router (request hari ini + quest)
   pexel  Status PEXEL watch-only (harga/likuiditas/volume 24j + alert)
   firstprint Status Firstprint (poin/streak/prediksi + saldo TestFPT)
+  dialectica Status Dialectica (jawaban terverifikasi Q1–Q7, monitor-only)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);
