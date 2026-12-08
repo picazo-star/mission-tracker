@@ -82,6 +82,13 @@ saat prediksi settle.
 Perintah `dialectica` menampilkan jawaban terverifikasi atas 7 pertanyaan
 Edy (Q1–Q7) lewat CLI `trued` publik — monitor-only, tanpa sesi login dan
 tanpa saldo $TRUED (saldo hanya terbaca lewat browser).
+Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
+(lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
+`daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,
+collateral 0,1 zkLTC per market). Posisi market tidak dibaca via eth_call
+di modul ini karena selector Comet-nya belum terverifikasi di VM — posisi
+diambil dari log harian yang ditulis skrip harian setelah verifikasi
+on-chain, dan dilabeli sebagai "dari log".
 
 ## Pengujian
 

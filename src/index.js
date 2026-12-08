@@ -10,6 +10,7 @@ import { vapiStatus, formatVapiStatus } from "./vapi.js";
 import { pexelStatus, formatPexelStatus } from "./pexel.js";
 import { firstprintStatus, formatFirstprintStatus } from "./firstprint.js";
 import { dialecticaStatus, formatDialecticaStatus } from "./dialectica.js";
+import { lithiumStatus, formatLithiumStatus } from "./lithium.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -63,6 +64,12 @@ if (cmd === "dialectica") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "lithium") {
+  const s = await lithiumStatus();
+  console.log(formatLithiumStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -82,5 +89,6 @@ Perintah:
   pexel  Status PEXEL watch-only (harga/likuiditas/volume 24j + alert)
   firstprint Status Firstprint (poin/streak/prediksi + saldo TestFPT)
   dialectica Status Dialectica (jawaban terverifikasi Q1–Q7, monitor-only)
+  lithium Status Lithium (saldo + nonce + run harian 25 tx, posisi bersih)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);

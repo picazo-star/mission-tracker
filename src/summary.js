@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kedelapan modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kesembilan modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -17,6 +17,7 @@ import { vapiStatus, formatVapiStatus } from "./vapi.js";
 import { pexelStatus, formatPexelStatus } from "./pexel.js";
 import { firstprintStatus, formatFirstprintStatus } from "./firstprint.js";
 import { dialecticaStatus, formatDialecticaStatus } from "./dialectica.js";
+import { lithiumStatus, formatLithiumStatus } from "./lithium.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -27,6 +28,7 @@ const MODULES = [
   { key: "pexel", label: "PEXEL watch", run: pexelStatus, format: formatPexelStatus },
   { key: "firstprint", label: "Firstprint", run: firstprintStatus, format: formatFirstprintStatus },
   { key: "dialectica", label: "Dialectica", run: dialecticaStatus, format: formatDialecticaStatus },
+  { key: "lithium", label: "Lithium", run: lithiumStatus, format: formatLithiumStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -118,6 +120,13 @@ export function collectAlerts(results) {
     alerts.push(
       `Dialectica: hanya ${dc.questionsRead}/${dc.questionsTotal} pertanyaan terbaca`,
     );
+  const li = results.lithium?.value;
+  if (li && li.ok === false && li.rpcError)
+    alerts.push(`Lithium: RPC LitVM tidak terjangkau (${li.rpcError})`);
+  if (li?.lastRun && li.positionsClean === false)
+    alerts.push("Lithium: posisi akhir run harian TIDAK BERSIH — cek log harian");
+  if (li && !li.lastRun)
+    alerts.push("Lithium: run harian 25 tx belum tercatat di log hari ini");
   return alerts;
 }
 
