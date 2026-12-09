@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kesembilan modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kesepuluh modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -18,6 +18,7 @@ import { pexelStatus, formatPexelStatus } from "./pexel.js";
 import { firstprintStatus, formatFirstprintStatus } from "./firstprint.js";
 import { dialecticaStatus, formatDialecticaStatus } from "./dialectica.js";
 import { lithiumStatus, formatLithiumStatus } from "./lithium.js";
+import { loquaStatus, formatLoquaStatus } from "./loqua.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -29,6 +30,7 @@ const MODULES = [
   { key: "firstprint", label: "Firstprint", run: firstprintStatus, format: formatFirstprintStatus },
   { key: "dialectica", label: "Dialectica", run: dialecticaStatus, format: formatDialecticaStatus },
   { key: "lithium", label: "Lithium", run: lithiumStatus, format: formatLithiumStatus },
+  { key: "loqua", label: "Loqua", run: loquaStatus, format: formatLoquaStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -127,6 +129,13 @@ export function collectAlerts(results) {
     alerts.push("Lithium: posisi akhir run harian TIDAK BERSIH — cek log harian");
   if (li && !li.lastRun)
     alerts.push("Lithium: run harian 25 tx belum tercatat di log hari ini");
+  const lq = results.loqua?.value;
+  if (lq?.latest?.snapshotAnnounced === true)
+    alerts.push("Loqua: SNAPSHOT DIUMUMKAN — hentikan klaim harian, laporkan ke Edy");
+  if (lq && !lq.latest)
+    alerts.push(`Loqua: run harian tidak terbaca (${lq.readError})`);
+  if (lq?.latest && lq.latest.checkInDone !== true)
+    alerts.push("Loqua: check-in hari ini belum tercatat");
   return alerts;
 }
 

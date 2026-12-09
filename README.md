@@ -35,7 +35,10 @@ dashboard.
   `~/workspace/firstprint/session.json` (akun edenpikaso) — tanpa sesi, poin
   dilaporkan "tidak tersedia" dan saldo TestFPT tetap dibaca bila wallet
   diketahui; tanpa wallet pun modul tetap melaporkan poin dari API.
-- **summary** — menjalankan ketujuh modul di atas secara paralel dan menampilkan
+- **Loqua** — check-in harian +300 poin, 10 chat/hari, dan status pengumuman
+  snapshot, dibaca dari file run harian cron loqua-daily-auto (tanpa
+  jaringan). Chat tidak menambah poin terlihat — dilaporkan apa adanya.
+- **summary** — menjalankan kesepuluh modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -50,6 +53,8 @@ node src/index.js aura
 node src/index.js vapi
 node src/index.js pexel
 node src/index.js firstprint
+node src/index.js lithium
+node src/index.js loqua
 node src/index.js summary
 ```
 

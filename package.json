@@ -17,6 +17,7 @@
     "pexel": "node src/index.js pexel",
     "firstprint": "node src/index.js firstprint",
     "lithium": "node src/index.js lithium",
+    "loqua": "node src/index.js loqua",
     "summary": "node src/index.js summary"
   },
   "engines": {

@@ -11,6 +11,7 @@ import { pexelStatus, formatPexelStatus } from "./pexel.js";
 import { firstprintStatus, formatFirstprintStatus } from "./firstprint.js";
 import { dialecticaStatus, formatDialecticaStatus } from "./dialectica.js";
 import { lithiumStatus, formatLithiumStatus } from "./lithium.js";
+import { loquaStatus, formatLoquaStatus } from "./loqua.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -70,6 +71,12 @@ if (cmd === "lithium") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "loqua") {
+  const s = loquaStatus();
+  console.log(formatLoquaStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -90,5 +97,6 @@ Perintah:
   firstprint Status Firstprint (poin/streak/prediksi + saldo TestFPT)
   dialectica Status Dialectica (jawaban terverifikasi Q1–Q7, monitor-only)
   lithium Status Lithium (saldo + nonce + run harian 25 tx, posisi bersih)
+  loqua  Status Loqua (poin/check-in/chat harian + status snapshot)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);
