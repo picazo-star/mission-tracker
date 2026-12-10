@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kesepuluh modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kesebelas modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -19,6 +19,7 @@ import { firstprintStatus, formatFirstprintStatus } from "./firstprint.js";
 import { dialecticaStatus, formatDialecticaStatus } from "./dialectica.js";
 import { lithiumStatus, formatLithiumStatus } from "./lithium.js";
 import { loquaStatus, formatLoquaStatus } from "./loqua.js";
+import { metafishtankStatus, formatMetaFishtankStatus } from "./metafishtank.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -31,6 +32,7 @@ const MODULES = [
   { key: "dialectica", label: "Dialectica", run: dialecticaStatus, format: formatDialecticaStatus },
   { key: "lithium", label: "Lithium", run: lithiumStatus, format: formatLithiumStatus },
   { key: "loqua", label: "Loqua", run: loquaStatus, format: formatLoquaStatus },
+  { key: "metafishtank", label: "MetaFishtank", run: metafishtankStatus, format: formatMetaFishtankStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -136,6 +138,15 @@ export function collectAlerts(results) {
     alerts.push(`Loqua: run harian tidak terbaca (${lq.readError})`);
   if (lq?.latest && lq.latest.checkInDone !== true)
     alerts.push("Loqua: check-in hari ini belum tercatat");
+  const mf = results.metafishtank?.value;
+  if (mf && !mf.latest)
+    alerts.push(`MetaFishtank: run harian tidak terbaca (${mf.readError})`);
+  if (mf?.latest && mf.latest.validDay !== true)
+    alerts.push("MetaFishtank: hari ini BELUM VALID — cek tugas yang gagal di log run");
+  if (mf?.latest?.patrol === false)
+    alerts.push("MetaFishtank: patrol gagal (server 422) — coba lagi besok");
+  if (mf?.latest && mf.latest.daysLeft !== null && mf.latest.daysLeft <= 3)
+    alerts.push(`MetaFishtank: Season 2 berakhir ${mf.latest.daysLeft} hari lagi (16 Des 2026)`);
   return alerts;
 }
 

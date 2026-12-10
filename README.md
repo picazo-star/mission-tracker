@@ -38,7 +38,13 @@ dashboard.
 - **Loqua** — check-in harian +300 poin, 10 chat/hari, dan status pengumuman
   snapshot, dibaca dari file run harian cron loqua-daily-auto (tanpa
   jaringan). Chat tidak menambah poin terlihat — dilaporkan apa adanya.
-- **summary** — menjalankan kesepuluh modul di atas secara paralel dan menampilkan
+- **MetaFishtank** — drawfish harian Season 2 (berakhir 16 Des 2026): FP
+  hari ini (tugas + tank), valid days (syarat airdrop 14 hari, sudah
+  terlampaui), saldo FP, dan status tiap tugas (care/patrol/kuis/neighbor),
+  dibaca dari file run harian cron metafishtank-daily-routine (tanpa
+  jaringan). Patrol gagal di server (422) dilaporkan apa adanya — cron
+  mencoba lagi besok, bukan error modul.
+- **summary** — menjalankan kesebelas modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -55,6 +61,7 @@ node src/index.js pexel
 node src/index.js firstprint
 node src/index.js lithium
 node src/index.js loqua
+node src/index.js metafishtank
 node src/index.js summary
 ```
 

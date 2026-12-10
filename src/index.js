@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
@@ -12,6 +12,7 @@ import { firstprintStatus, formatFirstprintStatus } from "./firstprint.js";
 import { dialecticaStatus, formatDialecticaStatus } from "./dialectica.js";
 import { lithiumStatus, formatLithiumStatus } from "./lithium.js";
 import { loquaStatus, formatLoquaStatus } from "./loqua.js";
+import { metafishtankStatus, formatMetaFishtankStatus } from "./metafishtank.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -77,6 +78,12 @@ if (cmd === "loqua") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "metafishtank") {
+  const s = metafishtankStatus();
+  console.log(formatMetaFishtankStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -98,5 +105,6 @@ Perintah:
   dialectica Status Dialectica (jawaban terverifikasi Q1–Q7, monitor-only)
   lithium Status Lithium (saldo + nonce + run harian 25 tx, posisi bersih)
   loqua  Status Loqua (poin/check-in/chat harian + status snapshot)
+  metafishtank Status MetaFishtank (FP/valid days/tugas harian, Season 2)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);

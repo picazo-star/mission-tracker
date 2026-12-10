@@ -18,6 +18,7 @@
     "firstprint": "node src/index.js firstprint",
     "lithium": "node src/index.js lithium",
     "loqua": "node src/index.js loqua",
+    "metafishtank": "node src/index.js metafishtank",
     "summary": "node src/index.js summary"
   },
   "engines": {
