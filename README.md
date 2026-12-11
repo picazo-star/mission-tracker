@@ -9,7 +9,9 @@ dashboard.
 - **FLOP Network testnet** — tinggi blok chain, status faucet, dan pengumuman
   activation/voucher block.
 - **KGIWA** — rank, volume, dan estimasi poin di launchpad GIWA Sepolia
-  (agregasi event Trade on-chain; snapshot 31 Des 2026).
+  (agregasi event Trade on-chain; snapshot 31 Des 2026), plus rincian
+  beli/jual, total fee Trade, dan selisih `totalVolume()` kontrak terhadap
+  agregasi log (rekonsiliasi volume, lihat bawah).
 - **Tzero** — saldo T0, nilai tukarnya ke ETH (quote router launchpad), dan
   poin Season 0 via API resmi (API poin mati sejak 19 Nov 2026, jadi poin
   dilaporkan "tidak tersedia" sampai API pulih; status on-chain tetap jalan).
@@ -82,6 +84,27 @@ dibandingkan dengan agregasi cache lama dan selisihnya dilaporkan sebagai
 drift, supaya event yang terlewat atau reorg ketahuan. `kgiwa --full`
 memaksa pemindaian penuh kapan pun. Hapus file cache itu untuk memaksa
 pemindaian penuh dari awal.
+Perintah `kgiwa` juga menampilkan rincian beli/jual, total fee Trade (kata
+ke-3 event Trade, ~1% dari ethAmount), dan selisih antara `totalVolume()`
+kontrak dengan agregasi log. Selisih ini diselidiki 11 Des 2026: selisih
+BUKAN fee (fee kumulatif 5 Des ~557,6 ETH, lebih kecil dari selisih
+1.057,5 ETH — dan irisan dengan selisih 0 tetap memuat fee), BUKAN volume
+sebelum pemindaian (0 event Trade di blok 40.000.000–41.639.999), dan BUKAN
+event yang terlewat (pemindaian penuh 5 Des mereproduksi cache persis;
+biseksi per 500 blok menunjukkan Δ`totalVolume()` sama persis dengan Σ
+ethAmount Trade di sebagian besar irisan). Selisih tumbuh dalam loncatan
+diskret bernilai bulat (mis. +536 ETH di blok 42.530.000–42.534.999:
++21/+200/+300/+15 ETH) yang bertepatan dengan panggilan fungsi
+`0xc1cbbca7(uint256 tokenId)` payable (diduga graduate token, kebanyakan
+dari satu operator), tetapi selisih TIDAK sama dengan ETH yang dikirim
+transaksi itu (Σ 531,7 ETH vs selisih 536 ETH di irisan yang sama; ada
+irisan berisi transaksi graduate tapi selisih 0) — mekanisme pastinya belum
+terverifikasi karena kontrak tidak terverifikasi di Blockscout (hanya
+bytecode). `totalVolume()` dibaca pada blok akhir pemindaian (eth_call
+historis) supaya perbandingan tepat pada blok yang sama; bila RPC arsip
+gagal, modul jatuh ke bacaan "latest" dan menandai selisih sebagai
+perkiraan. Cache v2 menyimpan fee per trader; cache v1 lama otomatis
+dianggap tidak valid dan dipindai penuh sekali.
 Perintah `tzero` menampilkan saldo T0 + nilai tukarnya ke ETH menurut router
 launchpad di Base Sepolia, serta poin Season 0 bila API poin merespons.
 Perintah `vapi` menampilkan keterjangkauan endpoint Router, apakah sudah ada
@@ -112,7 +135,13 @@ menyentuh jaringan), uji guard timeout summary (`runWithTimeout` +
 badge TIMEOUT), dan uji cache pemindaian KGIWA (serialisasi BigInt,
 penggabungan agregasi, cache rusak -> pemindaian penuh, TTL cache 7 hari +
 stempel waktu dari mtime file lama, baris format scan penuh saat cache
-kedaluwarsa / dipaksa `--full` / drift bukan nol).
+kedaluwarsa / dipaksa `--full` / drift bukan nol, fee Trade per trader
++ cache lama tanpa feeVol, baris format beli/jual/fee/selisih
+`totalVolume()` + tanda perkiraan saat dibaca latest). Tes live
+Loqua/MetaFishtank memakai direktori run contoh (bukan file run asli di
+workspace) supaya suite tidak merah hanya karena rutinitas harian berjalan
+atau sebuah run gagal login; tes CLI menegaskan exit code sesuai status
+live (0 bila ok, 1 bila run terbaru gagal).
 
 Semua fetch memakai `AbortSignal.timeout` (FLOP 15 dtk, KGIWA 30 dtk,
 PEXEL 15 dtk, sisanya mengikuti modulnya) supaya request yang menggantung

@@ -105,8 +105,8 @@ export function readLatestLoquaRun(dir = LOQUA_RUN_DIR) {
   return { file, ...parsed };
 }
 
-export function loquaStatus() {
-  const latest = readLatestLoquaRun();
+export function loquaStatus(dir) {
+  const latest = readLatestLoquaRun(dir);
   if (latest.error) {
     return {
       suiAddress: LOQUA_SUI_ADDRESS,

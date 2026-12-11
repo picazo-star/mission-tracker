@@ -17,7 +17,11 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const CACHE_VERSION = 1;
+// Cache v2 (11 Des 2026): tambah `feeVol` per trader — kata ke-3 event Trade
+// (~1% dari ethAmount) dilacak untuk rekonsiliasi volume (lihat kgiwa.js).
+// Cache v1 tidak punya feeVol sehingga dianggap tidak valid -> pemindaian
+// penuh sekali, lalu cache ditulis ulang sebagai v2.
+export const CACHE_VERSION = 2;
 
 // Umur maksimum cache sebelum wajib divalidasi ulang dengan pemindaian
 // penuh: 7 hari. Alasan: reorg di GIWA Sepolia tidak mungkin sedalam itu,
@@ -39,7 +43,7 @@ export const DEFAULT_CACHE_PATH = fileURLToPath(
 //   scannedToBlock: 41650000,      // blok terakhir yang sudah diagregasi
 //   tradeEvents: 12345,            // jumlah event Trade yang sudah diagregasi
 //   traders: {
-//     "0xabc...": { vol: "123", trades: 4, buyVol: "100", sellVol: "23" }
+//     "0xabc...": { vol: "123", trades: 4, buyVol: "100", sellVol: "23", feeVol: "1" }
 //   }
 // }
 // Cache v1 lama tanpa `updatedAt` tetap dibaca: umurnya diambil dari mtime
@@ -109,7 +113,7 @@ export async function saveCache(cache, path = DEFAULT_CACHE_PATH) {
   await writeFile(path, JSON.stringify(cache, null, 2) + "\n", "utf8");
 }
 
-// Map trader -> { vol, trades, buyVol, sellVol } (BigInt) ke objek JSON.
+// Map trader -> { vol, trades, buyVol, sellVol, feeVol } (BigInt) ke objek JSON.
 export function serializeVols(vols) {
   const out = {};
   for (const [trader, e] of vols) {
@@ -118,14 +122,16 @@ export function serializeVols(vols) {
       trades: e.trades,
       buyVol: e.buyVol.toString(),
       sellVol: e.sellVol.toString(),
+      feeVol: (e.feeVol ?? 0n).toString(),
     };
   }
   return out;
 }
 
-// Objek JSON cache -> Map trader -> { vol, trades, buyVol, sellVol } (BigInt).
+// Objek JSON cache -> Map trader -> { vol, trades, buyVol, sellVol, feeVol } (BigInt).
 // Entri yang rusak dilewati (bukan gagal total) supaya satu trader korup
-// tidak membatalkan seluruh cache.
+// tidak membatalkan seluruh cache. Entri tanpa feeVol (cache lama) dibaca
+// sebagai feeVol 0.
 export function deserializeVols(traders) {
   const vols = new Map();
   for (const [trader, e] of Object.entries(traders ?? {})) {
@@ -133,8 +139,9 @@ export function deserializeVols(traders) {
       const vol = BigInt(e.vol);
       const buyVol = BigInt(e.buyVol);
       const sellVol = BigInt(e.sellVol);
+      const feeVol = e.feeVol === undefined ? 0n : BigInt(e.feeVol);
       if (!Number.isInteger(e.trades) || e.trades < 0) continue;
-      vols.set(trader.toLowerCase(), { vol, trades: e.trades, buyVol, sellVol });
+      vols.set(trader.toLowerCase(), { vol, trades: e.trades, buyVol, sellVol, feeVol });
     } catch {
       continue;
     }
@@ -145,11 +152,12 @@ export function deserializeVols(traders) {
 // Gabungkan agregasi segar ke agregasi dasar (mutasi `base`, kembalikan base).
 export function mergeVols(base, fresh) {
   for (const [trader, e] of fresh) {
-    const cur = base.get(trader) || { vol: 0n, trades: 0, buyVol: 0n, sellVol: 0n };
+    const cur = base.get(trader) || { vol: 0n, trades: 0, buyVol: 0n, sellVol: 0n, feeVol: 0n };
     cur.vol += e.vol;
     cur.trades += e.trades;
     cur.buyVol += e.buyVol;
     cur.sellVol += e.sellVol;
+    cur.feeVol += e.feeVol ?? 0n;
     base.set(trader, cur);
   }
   return base;

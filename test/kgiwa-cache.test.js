@@ -27,8 +27,8 @@ const TRADER_B = "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
 function sampleVols() {
   return new Map([
-    [TRADER_A, { vol: 1234567890123456789n, trades: 4, buyVol: 1000000000000000000n, sellVol: 234567890123456789n }],
-    [TRADER_B, { vol: 5000000000000000000n, trades: 2, buyVol: 5000000000000000000n, sellVol: 0n }],
+    [TRADER_A, { vol: 1234567890123456789n, trades: 4, buyVol: 1000000000000000000n, sellVol: 234567890123456789n, feeVol: 12345678901234567n }],
+    [TRADER_B, { vol: 5000000000000000000n, trades: 2, buyVol: 5000000000000000000n, sellVol: 0n, feeVol: 50000000000000000n }],
   ]);
 }
 
@@ -41,33 +41,57 @@ describe("serializeVols / deserializeVols", () => {
     assert.equal(back.get(TRADER_A).trades, 4);
     assert.equal(back.get(TRADER_A).buyVol, 1000000000000000000n);
     assert.equal(back.get(TRADER_B).sellVol, 0n);
+    assert.equal(back.get(TRADER_A).feeVol, 12345678901234567n);
+    assert.equal(back.get(TRADER_B).feeVol, 50000000000000000n);
   });
 
   it("melewati entri rusak tanpa membatalkan entri lain", () => {
     const back = deserializeVols({
-      [TRADER_A]: { vol: "10", trades: 1, buyVol: "10", sellVol: "0" },
-      [TRADER_B]: { vol: "bukan-angka", trades: 2, buyVol: "5", sellVol: "0" },
+      [TRADER_A]: { vol: "10", trades: 1, buyVol: "10", sellVol: "0", feeVol: "1" },
+      [TRADER_B]: { vol: "bukan-angka", trades: 2, buyVol: "5", sellVol: "0", feeVol: "1" },
     });
     assert.equal(back.size, 1);
     assert.equal(back.get(TRADER_A).vol, 10n);
+    assert.equal(back.get(TRADER_A).feeVol, 1n);
+  });
+
+  it("membaca entri tanpa feeVol (cache lama) sebagai feeVol 0", () => {
+    const back = deserializeVols({
+      [TRADER_A]: { vol: "10", trades: 1, buyVol: "10", sellVol: "0" },
+    });
+    assert.equal(back.size, 1);
+    assert.equal(back.get(TRADER_A).feeVol, 0n);
   });
 });
 
 describe("mergeVols", () => {
   it("menjumlahkan volume trader lama dan menambahkan trader baru", () => {
     const base = new Map([
-      [TRADER_A, { vol: 10n, trades: 1, buyVol: 10n, sellVol: 0n }],
+      [TRADER_A, { vol: 10n, trades: 1, buyVol: 10n, sellVol: 0n, feeVol: 1n }],
     ]);
     const fresh = new Map([
-      [TRADER_A, { vol: 5n, trades: 2, buyVol: 0n, sellVol: 5n }],
-      [TRADER_B, { vol: 7n, trades: 1, buyVol: 7n, sellVol: 0n }],
+      [TRADER_A, { vol: 5n, trades: 2, buyVol: 0n, sellVol: 5n, feeVol: 2n }],
+      [TRADER_B, { vol: 7n, trades: 1, buyVol: 7n, sellVol: 0n, feeVol: 0n }],
     ]);
     const merged = mergeVols(base, fresh);
     assert.equal(merged.size, 2);
     assert.equal(merged.get(TRADER_A).vol, 15n);
     assert.equal(merged.get(TRADER_A).trades, 3);
     assert.equal(merged.get(TRADER_A).sellVol, 5n);
+    assert.equal(merged.get(TRADER_A).feeVol, 3n);
     assert.equal(merged.get(TRADER_B).vol, 7n);
+    assert.equal(merged.get(TRADER_B).feeVol, 0n);
+  });
+
+  it("mentolerir entri segar tanpa feeVol (dianggap 0)", () => {
+    const base = new Map([
+      [TRADER_A, { vol: 10n, trades: 1, buyVol: 10n, sellVol: 0n, feeVol: 1n }],
+    ]);
+    const fresh = new Map([
+      [TRADER_A, { vol: 5n, trades: 1, buyVol: 5n, sellVol: 0n }],
+    ]);
+    const merged = mergeVols(base, fresh);
+    assert.equal(merged.get(TRADER_A).feeVol, 1n);
   });
 });
 
@@ -238,5 +262,54 @@ describe("formatKgiwaStatus (scan inkremental)", () => {
       forcedFull: true,
     });
     assert.match(out, /scan: penuh — 141 chunk \(dipaksa --full\)/);
+  });
+
+  it("menampilkan rincian beli/jual/fee + selisih totalVolume() bila ada", () => {
+    const out = formatKgiwaStatus({
+      ...base,
+      totalVolumeEth: 100,
+      totalVolumeOnChainEth: 101.55,
+      totalBuyEth: 51,
+      totalSellEth: 49,
+      totalFeeEth: 1.02,
+      volumeGapEth: 1.55,
+      volumeGapPct: 1.55,
+      totalVolumeBlock: 41650010,
+      mine: { rank: 41, volEth: 46.18, trades: 200, buyEth: 50, sellEth: 3.82, feeEth: 0.46 },
+      pointsEstimate: 150000,
+    });
+    assert.match(out, /total volume launchpad: 100\.0000 ETH \(kontrak totalVolume\(\): 101\.5500 ETH\)/);
+    assert.match(out, /beli 51\.0000 \/ jual 49\.0000 ETH; fee Trade 1\.0200 ETH \(1\.02%\)/);
+    assert.match(out, /selisih totalVolume\(\) − agregasi log: \+1\.5500 ETH \(1\.55%\) — bukan fee/);
+    assert.match(out, /fee Trade: 0\.4600 ETH/);
+    assert.doesNotMatch(out, /perkiraan/);
+  });
+
+  it("menandai selisih sebagai perkiraan bila totalVolume() dibaca latest", () => {
+    const out = formatKgiwaStatus({
+      ...base,
+      totalVolumeEth: 100,
+      totalVolumeOnChainEth: 101.55,
+      totalBuyEth: 51,
+      totalSellEth: 49,
+      totalFeeEth: 1.02,
+      volumeGapEth: 1.55,
+      volumeGapPct: 1.55,
+      totalVolumeBlock: null,
+    });
+    assert.match(out, /perkiraan — totalVolume\(\) dibaca latest/);
+  });
+
+  it("tidak menampilkan rincian fee/gap bila datanya tidak ada (status lama)", () => {
+    const out = formatKgiwaStatus({
+      ...base,
+      scanMode: "incremental",
+      cachedToBlock: 41650000,
+      newEvents: 1,
+      mine: { rank: 41, volEth: 46.18, trades: 200, buyEth: 50, sellEth: 3.82 },
+      pointsEstimate: 150000,
+    });
+    assert.doesNotMatch(out, /fee Trade/);
+    assert.doesNotMatch(out, /selisih totalVolume/);
   });
 });

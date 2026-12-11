@@ -130,8 +130,8 @@ export function readLatestMetaFishtankRun(dir = METAFISHTANK_RUN_DIR) {
   return { file, ...parsed };
 }
 
-export function metafishtankStatus() {
-  const latest = readLatestMetaFishtankRun();
+export function metafishtankStatus(dir) {
+  const latest = readLatestMetaFishtankRun(dir);
   if (latest.error) {
     return {
       wallet: METAFISHTANK_WALLET,

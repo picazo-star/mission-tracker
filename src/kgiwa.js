@@ -7,6 +7,28 @@
 // Trade pada/sampai blok 41.648.000; Trade pertama ~blok 41.649.000.
 // Poin = estimasi volume ETH x harga ETH/USD (CoinGecko); situs KGIWA tidak
 // mempublikasikan rumus poin, jadi angka poin di sini selalu berlabel estimasi.
+// Rekonsiliasi volume (diselidiki 11 Des 2026; gap awal 5 Des: agregasi log
+// 49.155 ETH vs totalVolume() 50.212 ETH): totalVolume() SELALU lebih besar
+// dari jumlah ethAmount semua event Trade. Penyebabnya BUKAN fee Trade
+// (kata ke-3 event, ~1% dari ethAmount — fee kumulatif 5 Des ~557,6 ETH,
+// lebih kecil dari gap 1.057,5 ETH — dan irisan dengan gap 0 tetap memuat
+// fee), BUKAN volume sebelum pemindaian (0 event Trade di blok
+// 40.000.000-41.639.999), dan BUKAN event yang terlewat (pemindaian penuh
+// 5 Des mereproduksi cache persis; biseksi per 500 blok menunjukkan
+// ΔtotalVolume() == Σ ethAmount Trade di sebagian besar irisan). Gap tumbuh
+// dalam loncatan diskret bernilai bulat (mis. +536 ETH di blok
+// 42.530.000-42.534.999: +21/+200/+300/+15 ETH), bertepatan dengan
+// panggilan fungsi 0xc1cbbca7(uint256 tokenId) payable — diduga graduate
+// token, kebanyakan dari satu operator — TAPI gap TIDAK sama dengan ETH
+// yang dikirim tx itu (Σ 531,7 ETH vs gap 536 ETH di irisan yang sama;
+// ada irisan berisi tx graduate tapi gap 0). Mekanisme pastinya belum
+// terverifikasi (kontrak tidak terverifikasi di Blockscout, sumber tidak
+// tersedia): modul melaporkan gap apa adanya. totalVolume() dibaca PADA
+// blok akhir pemindaian (eth_call historis — RPC arsip GIWA bekerja)
+// supaya perbandingan dengan agregasi log tepat pada blok yang sama.
+// Event Trade punya 5 kata data: [0]=isBuy, [1]=ethAmount,
+// [2]=tokenAmount, [3]=fee (~1% dari ethAmount, makna pastinya belum
+// terverifikasi), [4]=belum diidentifikasi (~5,7e10).
 // Pemindaian inkremental (4 Des 2026): agregasi per trader di-cache di
 // .cache/kgiwa-scan.json (lihat kgiwa-cache.js) — run berikutnya hanya
 // memindai blok baru sejak blok terakhir yang tersimpan, supaya waktu
@@ -107,19 +129,26 @@ async function aggregateTrades(fromBlock, toBlock) {
     for (const logs of results) {
       events += logs.length;
       for (const l of logs) {
-        // topics: [0]=Trade, [1]=token, [2]=trader; data: isBuy, ethAmount, ...
+        // topics: [0]=Trade, [1]=token, [2]=trader; data: isBuy, ethAmount,
+        // tokenAmount, fee, ?. Kata ke-3 (fee) hanya dibaca bila data
+        // sepanjang itu — event lama yang lebih pendek tidak boleh
+        // menggagalkan seluruh agregasi.
         const trader = ("0x" + l.topics[2].slice(26)).toLowerCase();
         const data = l.data.slice(2);
         const isBuy = BigInt("0x" + data.slice(0, 64)) === 1n;
         const ethAmount = BigInt("0x" + data.slice(64, 128));
+        const feeAmount =
+          data.length >= 256 ? BigInt("0x" + data.slice(192, 256)) : 0n;
         const e = vols.get(trader) || {
           vol: 0n,
           trades: 0,
           buyVol: 0n,
           sellVol: 0n,
+          feeVol: 0n,
         };
         e.vol += ethAmount;
         e.trades += 1;
+        e.feeVol += feeAmount;
         if (isBuy) e.buyVol += ethAmount;
         else e.sellVol += ethAmount;
         vols.set(trader, e);
@@ -255,6 +284,12 @@ export async function kgiwaStatus(address = EOA, opts = {}) {
         .sort((a, b) => (b.vol > a.vol ? 1 : -1));
       out.totalVolumeEth =
         Number(ranked.reduce((s, r) => s + r.vol, 0n)) / 1e18;
+      out.totalBuyEth =
+        Number(ranked.reduce((s, r) => s + r.buyVol, 0n)) / 1e18;
+      out.totalSellEth =
+        Number(ranked.reduce((s, r) => s + r.sellVol, 0n)) / 1e18;
+      out.totalFeeEth =
+        Number(ranked.reduce((s, r) => s + (r.feeVol ?? 0n), 0n)) / 1e18;
       out.top = ranked.slice(0, 5).map((r, i) => ({
         rank: i + 1,
         trader: r.trader,
@@ -270,6 +305,7 @@ export async function kgiwaStatus(address = EOA, opts = {}) {
           trades: mine.trades,
           buyEth: Number(mine.buyVol) / 1e18,
           sellEth: Number(mine.sellVol) / 1e18,
+          feeEth: Number(mine.feeVol ?? 0n) / 1e18,
         };
       } else {
         out.mine = {
@@ -280,14 +316,37 @@ export async function kgiwaStatus(address = EOA, opts = {}) {
         };
       }
       // Cross-check: totalVolume() view kontrak vs jumlah agregasi log.
+      // Dibaca PADA blok akhir pemindaian (eth_call historis) supaya
+      // perbandingan tepat pada blok yang sama — bacaan "latest" ikut
+      // menghitung Trade yang terjadi selama pemindaian berjalan dan
+      // menggelembungkan selisih. Bila RPC arsip gagal, jatuh ke "latest"
+      // dan tandai totalVolumeBlock null supaya selisih tidak dibaca
+      // sebagai angka pasti.
       try {
         const raw = await rpc("eth_call", [
           { to: LAUNCHPAD, data: TOTAL_VOLUME_SELECTOR },
-          "latest",
+          hex(out.block),
         ]);
         out.totalVolumeOnChainEth = Number(BigInt(raw)) / 1e18;
-      } catch (e) {
-        out.totalVolumeError = e.message;
+        out.totalVolumeBlock = out.block;
+      } catch {
+        try {
+          const raw = await rpc("eth_call", [
+            { to: LAUNCHPAD, data: TOTAL_VOLUME_SELECTOR },
+            "latest",
+          ]);
+          out.totalVolumeOnChainEth = Number(BigInt(raw)) / 1e18;
+          out.totalVolumeBlock = null;
+        } catch (e) {
+          out.totalVolumeError = e.message;
+        }
+      }
+      if (out.totalVolumeOnChainEth !== undefined) {
+        out.volumeGapEth = out.totalVolumeOnChainEth - out.totalVolumeEth;
+        out.volumeGapPct =
+          out.totalVolumeEth > 0
+            ? (out.volumeGapEth / out.totalVolumeEth) * 100
+            : null;
       }
       const price = await ethPriceUsd();
       out.ethPriceUsd = price;
@@ -344,6 +403,31 @@ export function formatKgiwaStatus(s) {
           ? ` (kontrak totalVolume(): ${s.totalVolumeOnChainEth.toFixed(4)} ETH)`
           : ""),
     );
+    if (
+      typeof s.totalBuyEth === "number" &&
+      typeof s.totalSellEth === "number" &&
+      typeof s.totalFeeEth === "number"
+    ) {
+      const feePct =
+        s.totalVolumeEth > 0
+          ? ((s.totalFeeEth / s.totalVolumeEth) * 100).toFixed(2)
+          : "?";
+      lines.push(
+        `  beli ${s.totalBuyEth.toFixed(4)} / jual ${s.totalSellEth.toFixed(4)} ETH; fee Trade ${s.totalFeeEth.toFixed(4)} ETH (${feePct}%)`,
+      );
+    }
+    if (typeof s.volumeGapEth === "number") {
+      const sign = s.volumeGapEth > 0 ? "+" : "";
+      const pct =
+        typeof s.volumeGapPct === "number"
+          ? ` (${s.volumeGapPct.toFixed(2)}%)`
+          : "";
+      const approx =
+        s.totalVolumeBlock === null ? " (perkiraan — totalVolume() dibaca latest)" : "";
+      lines.push(
+        `  selisih totalVolume() − agregasi log: ${sign}${s.volumeGapEth.toFixed(4)} ETH${pct}${approx} — bukan fee & bukan volume pra-pindai; diduga volume non-Trade (graduate token), belum terverifikasi`,
+      );
+    }
   }
   if (s.cacheError) lines.push(`  cache: ${s.cacheError}`);
   if (s.totalVolumeError)
@@ -362,6 +446,8 @@ export function formatKgiwaStatus(s) {
     lines.push(
       `    volume: ${m.volEth.toFixed(4)} ETH (${m.trades} trade; beli ${m.buyEth?.toFixed(4) ?? "?"} / jual ${m.sellEth?.toFixed(4) ?? "?"} ETH)`,
     );
+    if (typeof m.feeEth === "number")
+      lines.push(`    fee Trade: ${m.feeEth.toFixed(4)} ETH`);
     lines.push(
       `    poin (estimasi): ${s.pointsEstimate !== null && s.pointsEstimate !== undefined ? s.pointsEstimate.toLocaleString("id-ID") : "?"}${s.ethPriceUsd ? ` @ ETH $${s.ethPriceUsd.toLocaleString("id-ID")}` : " (harga ETH tidak tersedia)"}`,
     );

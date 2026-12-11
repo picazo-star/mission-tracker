@@ -1,15 +1,20 @@
 // Uji modul MetaFishtank: parse file run harian (format FINAL) + status
 // dari file run terbaru + format status.
-// Murni unit test — tidak menyentuh jaringan; status live dibaca dari
-// file run lokal yang sudah ada (bukan dari situs MetaFishtank).
+// Murni unit test — tidak menyentuh jaringan. Tes "live" memakai direktori
+// sementara berisi teks run contoh (bukan file run asli di workspace):
+// file run asli berubah tiap hari (valid days dan saldo naik) — suite
+// tidak boleh merah hanya karena rutinitas harian berjalan. Tes CLI
+// memakai status live apa adanya: exit 0 bila ok, 1 bila run terbaru gagal.
 // Jalankan: npm test
 
-import { describe, it } from "node:test";
+import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import {
   METAFISHTANK_WALLET,
   METAFISHTANK_VALID_DAYS_TARGET,
@@ -120,9 +125,21 @@ describe("parseMetaFishtankRun", () => {
   });
 });
 
-describe("readLatestMetaFishtankRun + metafishtankStatus (data live lokal)", () => {
-  it("membaca run terbaru yang ada di workspace dan cocok dengan file 10 Des", () => {
-    const latest = readLatestMetaFishtankRun();
+describe("readLatestMetaFishtankRun + metafishtankStatus (direktori contoh)", () => {
+  // Direktori run contoh (9 + 10 Des) — dipakai tes status/format supaya
+  // hasilnya deterministik walau file run asli terus bertambah.
+  let runDir;
+  before(async () => {
+    runDir = await mkdtemp(join(tmpdir(), "metafishtank-runs-"));
+    await writeFile(join(runDir, "run-2026-12-09.md"), SAMPLE_RUN_9DES, "utf8");
+    await writeFile(join(runDir, "run-2026-12-10.md"), SAMPLE_RUN_10DES, "utf8");
+  });
+  after(async () => {
+    await rm(runDir, { recursive: true, force: true });
+  });
+
+  it("membaca run terbaru yang ada di direktori yang diberikan dan cocok dengan file 10 Des", () => {
+    const latest = readLatestMetaFishtankRun(runDir);
     assert.equal(latest.error, undefined);
     assert.equal(latest.date, "2026-12-10");
     assert.equal(latest.file, "run-2026-12-10.md");
@@ -131,7 +148,7 @@ describe("readLatestMetaFishtankRun + metafishtankStatus (data live lokal)", () 
   });
 
   it("status live: ok karena hari ini valid dan settled", () => {
-    const s = metafishtankStatus();
+    const s = metafishtankStatus(runDir);
     assert.equal(s.ok, true);
     assert.equal(s.wallet, METAFISHTANK_WALLET);
     assert.equal(s.validDaysTarget, METAFISHTANK_VALID_DAYS_TARGET);
@@ -140,7 +157,7 @@ describe("readLatestMetaFishtankRun + metafishtankStatus (data live lokal)", () 
   });
 
   it("format menampilkan saldo, valid days, dan patrol gagal", () => {
-    const out = formatMetaFishtankStatus(metafishtankStatus());
+    const out = formatMetaFishtankStatus(metafishtankStatus(runDir));
     assert.match(out, /MetaFishtank/);
     assert.match(out, /VALID/);
     assert.match(out, /valid days 24\/14/);
@@ -159,10 +176,16 @@ describe("readLatestMetaFishtankRun + metafishtankStatus (data live lokal)", () 
 });
 
 describe("CLI: node src/index.js metafishtank", () => {
-  it("jalan dan exit 0 dengan status hari ini", async () => {
-    const { stdout } = await run(process.execPath, [CLI, "metafishtank"]);
-    assert.match(stdout, /MetaFishtank/);
-    assert.match(stdout, /valid days 24\/14/);
-    assert.match(stdout, /4\.680 FP/);
+  it("jalan, exit code sesuai status live", async () => {
+    const s = metafishtankStatus();
+    try {
+      const { stdout } = await run(process.execPath, [CLI, "metafishtank"]);
+      assert.equal(s.ok, true);
+      assert.match(stdout, /MetaFishtank/);
+    } catch (e) {
+      assert.equal(s.ok, false);
+      assert.equal(e.code, 1);
+      assert.match(e.stdout ?? "", /MetaFishtank/);
+    }
   });
 });
