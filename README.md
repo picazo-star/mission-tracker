@@ -46,7 +46,14 @@ dashboard.
   dibaca dari file run harian cron metafishtank-daily-routine (tanpa
   jaringan). Patrol gagal di server (422) dilaporkan apa adanya — cron
   mencoba lagi besok, bukan error modul.
-- **summary** — menjalankan kesebelas modul di atas secara paralel dan menampilkan
+- **DecaLabs** — rewards: poin, level, streak mingguan (berisiko bila
+  belum ada poin minggu ini), dan task yang masih terbuka beserta sisa
+  waktu tenggatnya, dibaca dari file state cron pengecekan
+  (`decalabs-seen-tasks.json`, tanpa jaringan). Task X/medsos adalah
+  langkah Edy sendiri (agen tidak posting ke X) dan task berbayar
+  ditandai SKIP sesuai aturan free-only; task terbuka yang tutup
+  <24 jam ditandai MENDESAK. Data cek terakhir >6 jam ditandai BASI.
+- **summary** — menjalankan kedua belas modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -64,6 +71,7 @@ node src/index.js firstprint
 node src/index.js lithium
 node src/index.js loqua
 node src/index.js metafishtank
+node src/index.js decalabs
 node src/index.js summary
 ```
 
@@ -117,6 +125,9 @@ saat prediksi settle.
 Perintah `dialectica` menampilkan jawaban terverifikasi atas 7 pertanyaan
 Edy (Q1–Q7) lewat CLI `trued` publik — monitor-only, tanpa sesi login dan
 tanpa saldo $TRUED (saldo hanya terbaca lewat browser).
+Perintah `decalabs` menampilkan poin/level/streak DecaLabs dan task yang
+masih terbuka terurut tenggat terdekat, dari file state cron pengecekan
+DecaLabs (tanpa jaringan).
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,

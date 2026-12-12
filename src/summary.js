@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kesebelas modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kedua belas modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -20,6 +20,7 @@ import { dialecticaStatus, formatDialecticaStatus } from "./dialectica.js";
 import { lithiumStatus, formatLithiumStatus } from "./lithium.js";
 import { loquaStatus, formatLoquaStatus } from "./loqua.js";
 import { metafishtankStatus, formatMetaFishtankStatus } from "./metafishtank.js";
+import { decalabsStatus, formatDecalabsStatus } from "./decalabs.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -33,6 +34,7 @@ const MODULES = [
   { key: "lithium", label: "Lithium", run: lithiumStatus, format: formatLithiumStatus },
   { key: "loqua", label: "Loqua", run: loquaStatus, format: formatLoquaStatus },
   { key: "metafishtank", label: "MetaFishtank", run: metafishtankStatus, format: formatMetaFishtankStatus },
+  { key: "decalabs", label: "DecaLabs", run: decalabsStatus, format: formatDecalabsStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -147,6 +149,19 @@ export function collectAlerts(results) {
     alerts.push("MetaFishtank: patrol gagal (server 422) — coba lagi besok");
   if (mf?.latest && mf.latest.daysLeft !== null && mf.latest.daysLeft <= 3)
     alerts.push(`MetaFishtank: Season 2 berakhir ${mf.latest.daysLeft} hari lagi (16 Des 2026)`);
+  const dl = results.decalabs?.value;
+  if (dl && !dl.latest)
+    alerts.push(`DecaLabs: file state tidak terbaca (${dl.readError})`);
+  if (dl?.latest?.stale)
+    alerts.push("DecaLabs: data cek terakhir BASI (>6 jam) — cron cek mungkin berhenti");
+  for (const t of dl?.latest?.urgent ?? [])
+    alerts.push(
+      `DecaLabs: task "${t.name}" +${t.points} tutup ${t.hoursLeft.toFixed(1)} jam lagi — langkah Edy (posting X)`,
+    );
+  if (dl?.latest?.streakAtRisk)
+    alerts.push(
+      `DecaLabs: streak ${dl.latest.streakWeeks} minggu BERISIKO — belum ada poin minggu ini`,
+    );
   return alerts;
 }
 

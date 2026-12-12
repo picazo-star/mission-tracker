@@ -19,6 +19,7 @@
     "lithium": "node src/index.js lithium",
     "loqua": "node src/index.js loqua",
     "metafishtank": "node src/index.js metafishtank",
+    "decalabs": "node src/index.js decalabs",
     "summary": "node src/index.js summary"
   },
   "engines": {
