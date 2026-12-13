@@ -20,6 +20,7 @@
     "loqua": "node src/index.js loqua",
     "metafishtank": "node src/index.js metafishtank",
     "decalabs": "node src/index.js decalabs",
+    "gamatiles": "node src/index.js gamatiles",
     "summary": "node src/index.js summary"
   },
   "engines": {

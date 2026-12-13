@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kedua belas modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan ketiga belas modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -21,6 +21,7 @@ import { lithiumStatus, formatLithiumStatus } from "./lithium.js";
 import { loquaStatus, formatLoquaStatus } from "./loqua.js";
 import { metafishtankStatus, formatMetaFishtankStatus } from "./metafishtank.js";
 import { decalabsStatus, formatDecalabsStatus } from "./decalabs.js";
+import { gamatilesStatus, formatGamatilesStatus } from "./gamatiles.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -35,6 +36,7 @@ const MODULES = [
   { key: "loqua", label: "Loqua", run: loquaStatus, format: formatLoquaStatus },
   { key: "metafishtank", label: "MetaFishtank", run: metafishtankStatus, format: formatMetaFishtankStatus },
   { key: "decalabs", label: "DecaLabs", run: decalabsStatus, format: formatDecalabsStatus },
+  { key: "gamatiles", label: "Gamatiles", run: gamatilesStatus, format: formatGamatilesStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -161,6 +163,19 @@ export function collectAlerts(results) {
   if (dl?.latest?.streakAtRisk)
     alerts.push(
       `DecaLabs: streak ${dl.latest.streakWeeks} minggu BERISIKO — belum ada poin minggu ini`,
+    );
+  const gt = results.gamatiles?.value;
+  if (gt && !gt.latest)
+    alerts.push(`Gamatiles: file tiles tidak terbaca (${gt.readError})`);
+  if (gt?.latest?.stale)
+    alerts.push(
+      `Gamatiles: launch terakhir ${gt.latest.daysSinceLatest} hari lalu — run harian mungkin terlewat`,
+    );
+  if (gt?.latest?.kilnClosed)
+    alerts.push("Gamatiles: kiln diperkirakan sudah tutup — cek pengumuman hasil Heat");
+  else if (gt?.latest && gt.latest.kilnDaysLeft !== null && gt.latest.kilnDaysLeft <= 3)
+    alerts.push(
+      `Gamatiles: kiln diperkirakan tutup ${gt.latest.kilnDaysLeft} hari lagi (${gt.latest.kilnClose})`,
     );
   return alerts;
 }

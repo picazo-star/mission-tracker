@@ -53,7 +53,13 @@ dashboard.
   langkah Edy sendiri (agen tidak posting ke X) dan task berbayar
   ditandai SKIP sesuai aturan free-only; task terbuka yang tutup
   <24 jam ditandai MENDESAK. Data cek terakhir >6 jam ditandai BASI.
-- **summary** — menjalankan kedua belas modul di atas secara paralel dan menampilkan
+- **Gamatiles** — launchpad testnet GIWA Sepolia: tile terakhir yang
+  di-launch run harian otomatis (nama/ticker/call id/first trade), total
+  tile tercatat, saldo ETH GIWA Sepolia, dan sisa hari kiln (diperkirakan
+  tutup 23 Des 2026), dibaca dari file catatan tile cron harian (tanpa
+  jaringan). Heat tidak terbaca lewat API publik — dilaporkan apa adanya.
+  Launch terakhir >= 2 hari lalu ditandai BASI (run harian terlewat).
+- **summary** — menjalankan ketiga belas modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -72,6 +78,7 @@ node src/index.js lithium
 node src/index.js loqua
 node src/index.js metafishtank
 node src/index.js decalabs
+node src/index.js gamatiles
 node src/index.js summary
 ```
 
@@ -128,6 +135,10 @@ tanpa saldo $TRUED (saldo hanya terbaca lewat browser).
 Perintah `decalabs` menampilkan poin/level/streak DecaLabs dan task yang
 masih terbuka terurut tenggat terdekat, dari file state cron pengecekan
 DecaLabs (tanpa jaringan).
+Perintah `gamatiles` menampilkan tile terakhir dari run harian otomatis
+Gamatiles (launch + make-a-call + first trade terverifikasi on-chain),
+total tile, saldo ETH GIWA Sepolia, dan sisa hari kiln dari file catatan
+tile cron (tanpa jaringan); Heat tidak diekspos API publik.
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,
