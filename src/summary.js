@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan ketiga belas modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan keempat belas modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -22,6 +22,7 @@ import { loquaStatus, formatLoquaStatus } from "./loqua.js";
 import { metafishtankStatus, formatMetaFishtankStatus } from "./metafishtank.js";
 import { decalabsStatus, formatDecalabsStatus } from "./decalabs.js";
 import { gamatilesStatus, formatGamatilesStatus } from "./gamatiles.js";
+import { polyesterStatus, formatPolyesterStatus } from "./polyester.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -37,6 +38,7 @@ const MODULES = [
   { key: "metafishtank", label: "MetaFishtank", run: metafishtankStatus, format: formatMetaFishtankStatus },
   { key: "decalabs", label: "DecaLabs", run: decalabsStatus, format: formatDecalabsStatus },
   { key: "gamatiles", label: "Gamatiles", run: gamatilesStatus, format: formatGamatilesStatus },
+  { key: "polyester", label: "Polyester", run: polyesterStatus, format: formatPolyesterStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -176,6 +178,31 @@ export function collectAlerts(results) {
   else if (gt?.latest && gt.latest.kilnDaysLeft !== null && gt.latest.kilnDaysLeft <= 3)
     alerts.push(
       `Gamatiles: kiln diperkirakan tutup ${gt.latest.kilnDaysLeft} hari lagi (${gt.latest.kilnClose})`,
+    );
+  const pe = results.polyester?.value;
+  if (pe?.stale)
+    alerts.push(
+      pe.latestDate
+        ? `Polyester: run terakhir ${pe.latestDate} — run harian hari ini belum tercatat`
+        : "Polyester: belum ada run harian tercatat",
+    );
+  if (pe && !pe.stale && pe.trade?.readError)
+    alerts.push(`Polyester: file trade tidak terbaca (${pe.trade.readError})`);
+  if (pe && !pe.stale && pe.swap?.readError)
+    alerts.push(`Polyester: file swap tidak terbaca (${pe.swap.readError})`);
+  if (pe?.trade && !pe.trade.readError && pe.trade.status !== "completed")
+    alerts.push(`Polyester: trade status ${pe.trade.status ?? "?"} (${pe.trade.tradesDone}/10)`);
+  if (pe?.swap && !pe.swap.readError && pe.swap.status !== "completed")
+    alerts.push(
+      `Polyester: swap status ${pe.swap.status ?? "?"} (${pe.swap.swapsDone}/10)${pe.swap.error ? ` — ${pe.swap.error}` : ""}`,
+    );
+  if (pe?.trade?.belowMinNotional)
+    alerts.push(
+      `Polyester: notional trade terkecil ${pe.trade.minNotionalUsdt.toFixed(2)} USDT di bawah minimum 3.000 USDT/leg — saldo testnet menipis?`,
+    );
+  if (pe?.swap?.belowMinNotional)
+    alerts.push(
+      `Polyester: notional swap terkecil ${pe.swap.minNotionalUsdt.toFixed(2)} USDT di bawah minimum 3.000 USDT/leg`,
     );
   return alerts;
 }

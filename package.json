@@ -21,6 +21,7 @@
     "metafishtank": "node src/index.js metafishtank",
     "decalabs": "node src/index.js decalabs",
     "gamatiles": "node src/index.js gamatiles",
+    "polyester": "node src/index.js polyester",
     "summary": "node src/index.js summary"
   },
   "engines": {

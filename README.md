@@ -59,7 +59,13 @@ dashboard.
   tutup 23 Des 2026), dibaca dari file catatan tile cron harian (tanpa
   jaringan). Heat tidak terbaca lewat API publik — dilaporkan apa adanya.
   Launch terakhir >= 2 hari lalu ditandai BASI (run harian terlewat).
-- **summary** — menjalankan ketiga belas modul di atas secara paralel dan menampilkan
+- **Polyester** — DEX spot testnet (paper funds): rutinitas harian 10 trade
+  BTC-USDT + 10 swap, tiap leg minimal 3.000 USDT, dibaca dari file hasil
+  run harian cron (tanpa jaringan/API key). Status selain "completed",
+  notional leg di bawah minimum, dan run yang bukan hari ini (BASI)
+  ditandai apa adanya; klaim reward harian adalah langkah manual di
+  aplikasi dan tidak terbaca modul.
+- **summary** — menjalankan keempat belas modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -79,6 +85,7 @@ node src/index.js loqua
 node src/index.js metafishtank
 node src/index.js decalabs
 node src/index.js gamatiles
+node src/index.js polyester
 node src/index.js summary
 ```
 
@@ -139,6 +146,10 @@ Perintah `gamatiles` menampilkan tile terakhir dari run harian otomatis
 Gamatiles (launch + make-a-call + first trade terverifikasi on-chain),
 total tile, saldo ETH GIWA Sepolia, dan sisa hari kiln dari file catatan
 tile cron (tanpa jaringan); Heat tidak diekspos API publik.
+Perintah `polyester` menampilkan run trade + swap harian terakhir dari
+file hasil cron: jumlah trade/swap terhadap target 10+10, status run,
+fee trade total, notional leg terkecil terhadap minimum 3.000 USDT/leg,
+dan tanda BASI bila run terakhir bukan hari ini.
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,

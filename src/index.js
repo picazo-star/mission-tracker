@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
@@ -15,6 +15,7 @@ import { loquaStatus, formatLoquaStatus } from "./loqua.js";
 import { metafishtankStatus, formatMetaFishtankStatus } from "./metafishtank.js";
 import { decalabsStatus, formatDecalabsStatus } from "./decalabs.js";
 import { gamatilesStatus, formatGamatilesStatus } from "./gamatiles.js";
+import { polyesterStatus, formatPolyesterStatus } from "./polyester.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -98,6 +99,12 @@ if (cmd === "gamatiles") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "polyester") {
+  const s = polyesterStatus();
+  console.log(formatPolyesterStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -122,5 +129,6 @@ Perintah:
   metafishtank Status MetaFishtank (FP/valid days/tugas harian, Season 2)
   decalabs Status DecaLabs (poin/level/streak + task terbuka & tenggat)
   gamatiles Status Gamatiles (tile harian GIWA Sepolia + sisa kiln)
+  polyester Status Polyester (10 trade + 10 swap harian testnet, min 3.000 USDT/leg)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);
