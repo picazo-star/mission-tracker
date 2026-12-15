@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan keempat belas modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kelima belas modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -23,6 +23,7 @@ import { metafishtankStatus, formatMetaFishtankStatus } from "./metafishtank.js"
 import { decalabsStatus, formatDecalabsStatus } from "./decalabs.js";
 import { gamatilesStatus, formatGamatilesStatus } from "./gamatiles.js";
 import { polyesterStatus, formatPolyesterStatus } from "./polyester.js";
+import { lightchainStatus, formatLightchainStatus } from "./lightchain.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -39,6 +40,7 @@ const MODULES = [
   { key: "decalabs", label: "DecaLabs", run: decalabsStatus, format: formatDecalabsStatus },
   { key: "gamatiles", label: "Gamatiles", run: gamatilesStatus, format: formatGamatilesStatus },
   { key: "polyester", label: "Polyester", run: polyesterStatus, format: formatPolyesterStatus },
+  { key: "lightchain", label: "Lightchain", run: lightchainStatus, format: formatLightchainStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -204,6 +206,13 @@ export function collectAlerts(results) {
     alerts.push(
       `Polyester: notional swap terkecil ${pe.swap.minNotionalUsdt.toFixed(2)} USDT di bawah minimum 3.000 USDT/leg`,
     );
+  const lc = results.lightchain?.value;
+  if (lc && lc.ok === false && lc.rpcError)
+    alerts.push(`Lightchain: RPC tidak terjangkau (${lc.rpcError})`);
+  if (lc && !lc.rpcError && lc.contractAlive === false)
+    alerts.push("Lightchain: kontrak tidak ada kode — chain mungkin di-reset");
+  if (lc?.lowBalance)
+    alerts.push(`Lightchain: saldo ${lc.balanceLcai.toFixed(4)} LCAI rendah — klaim faucet 2 LCAI`);
   return alerts;
 }
 

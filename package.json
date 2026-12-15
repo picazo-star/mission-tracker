@@ -22,6 +22,7 @@
     "decalabs": "node src/index.js decalabs",
     "gamatiles": "node src/index.js gamatiles",
     "polyester": "node src/index.js polyester",
+    "lightchain": "node src/index.js lightchain",
     "summary": "node src/index.js summary"
   },
   "engines": {
