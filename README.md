@@ -70,7 +70,13 @@ dashboard.
   dibaca read-only via RPC publik. Saldo di bawah 0,5 LCAI ditandai RENDAH
   (klaim faucet 2 LCAI/24 jam); kontrak tanpa kode menandakan chain
   mungkin di-reset. Tidak ada quest/poin resmi (cek 14 Des 2026).
-- **summary** — menjalankan kelima belas modul di atas secara paralel dan menampilkan
+- **ASI Chain** — testnet blockDAG non-EVM (ASI): saldo wallet dan
+  kelayakan klaim faucet (100 ASI tanpa cooldown, hanya bila saldo di
+  bawah ceiling 1.500 ASI), dibaca read-only via API faucet publik.
+  Saldo di bawah 10 ASI ditandai RENDAH. Tidak ada quest/poin resmi
+  (cek 14 Des 2026); modul tidak mengklaim faucet dan tidak memakai
+  private key.
+- **summary** — menjalankan keenam belas modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -92,6 +98,7 @@ node src/index.js decalabs
 node src/index.js gamatiles
 node src/index.js polyester
 node src/index.js lightchain
+node src/index.js asichain
 node src/index.js summary
 ```
 
@@ -159,6 +166,9 @@ dan tanda BASI bila run terakhir bukan hari ini.
 Perintah `lightchain` menampilkan saldo LCAI + nonce EOA, blok terakhir,
 dan status kontrak ter-deploy (kode ada + eth_call return 42) via RPC
 publik chain 8200; saldo rendah dan kontrak hilang ditandai apa adanya.
+Perintah `asichain` menampilkan saldo ASI wallet dan status faucet
+(jumlah per klaim, ceiling kelayakan, layak/tidak layak klaim) via API
+faucet publik; saldo rendah ditandai apa adanya.
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,

@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kelima belas modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan keenam belas modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -24,6 +24,7 @@ import { decalabsStatus, formatDecalabsStatus } from "./decalabs.js";
 import { gamatilesStatus, formatGamatilesStatus } from "./gamatiles.js";
 import { polyesterStatus, formatPolyesterStatus } from "./polyester.js";
 import { lightchainStatus, formatLightchainStatus } from "./lightchain.js";
+import { asichainStatus, formatAsichainStatus } from "./asichain.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -41,6 +42,7 @@ const MODULES = [
   { key: "gamatiles", label: "Gamatiles", run: gamatilesStatus, format: formatGamatilesStatus },
   { key: "polyester", label: "Polyester", run: polyesterStatus, format: formatPolyesterStatus },
   { key: "lightchain", label: "Lightchain", run: lightchainStatus, format: formatLightchainStatus },
+  { key: "asichain", label: "ASI Chain", run: asichainStatus, format: formatAsichainStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -213,6 +215,11 @@ export function collectAlerts(results) {
     alerts.push("Lightchain: kontrak tidak ada kode — chain mungkin di-reset");
   if (lc?.lowBalance)
     alerts.push(`Lightchain: saldo ${lc.balanceLcai.toFixed(4)} LCAI rendah — klaim faucet 2 LCAI`);
+  const ac = results.asichain?.value;
+  if (ac && ac.ok === false && ac.apiError)
+    alerts.push(`ASI Chain: API faucet tidak terjangkau (${ac.apiError})`);
+  if (ac?.lowBalance)
+    alerts.push(`ASI Chain: saldo ${ac.balanceAsi.toFixed(4)} ASI rendah — klaim faucet ${ac.faucetAmountAsi ?? 100} ASI`);
   return alerts;
 }
 
