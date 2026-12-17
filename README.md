@@ -76,7 +76,14 @@ dashboard.
   Saldo di bawah 10 ASI ditandai RENDAH. Tidak ada quest/poin resmi
   (cek 14 Des 2026); modul tidak mengklaim faucet dan tidak memakai
   private key.
-- **summary** — menjalankan keenam belas modul di atas secara paralel dan menampilkan
+- **BuzzChain** — validator testnet di Ethereum Sepolia ($BUZZ): seat
+  NFT #2842 ter-stake di Vault, pending reward, saldo BUZZ EOA, total
+  seat, dan blok sequencer terakhir, dibaca read-only via RPC publik.
+  Pending >= 1 BUZZ ditandai SIAP KLAIM (ambang klaim rutinitas harian);
+  seat yang tidak lagi atas nama EOA ditandai apa adanya. Sequencer
+  macet di blok 698 sejak 27 Nov 2026; snapshot/BGE belum diumumkan
+  (cek 16 Des 2026). Modul tidak mengklaim reward.
+- **summary** — menjalankan ketujuh belas modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -99,6 +106,7 @@ node src/index.js gamatiles
 node src/index.js polyester
 node src/index.js lightchain
 node src/index.js asichain
+node src/index.js buzzchain
 node src/index.js summary
 ```
 

@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan keenam belas modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan ketujuh belas modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -25,6 +25,7 @@ import { gamatilesStatus, formatGamatilesStatus } from "./gamatiles.js";
 import { polyesterStatus, formatPolyesterStatus } from "./polyester.js";
 import { lightchainStatus, formatLightchainStatus } from "./lightchain.js";
 import { asichainStatus, formatAsichainStatus } from "./asichain.js";
+import { buzzchainStatus, formatBuzzchainStatus } from "./buzzchain.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -43,6 +44,7 @@ const MODULES = [
   { key: "polyester", label: "Polyester", run: polyesterStatus, format: formatPolyesterStatus },
   { key: "lightchain", label: "Lightchain", run: lightchainStatus, format: formatLightchainStatus },
   { key: "asichain", label: "ASI Chain", run: asichainStatus, format: formatAsichainStatus },
+  { key: "buzzchain", label: "BuzzChain", run: buzzchainStatus, format: formatBuzzchainStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -220,6 +222,13 @@ export function collectAlerts(results) {
     alerts.push(`ASI Chain: API faucet tidak terjangkau (${ac.apiError})`);
   if (ac?.lowBalance)
     alerts.push(`ASI Chain: saldo ${ac.balanceAsi.toFixed(4)} ASI rendah — klaim faucet ${ac.faucetAmountAsi ?? 100} ASI`);
+  const bc = results.buzzchain?.value;
+  if (bc && bc.ok === false && bc.rpcError)
+    alerts.push(`BuzzChain: RPC Sepolia tidak terjangkau (${bc.rpcError})`);
+  if (bc && !bc.rpcError && bc.stillStaked === false)
+    alerts.push(`BuzzChain: seat #${bc.seatId} tidak lagi ter-stake atas nama EOA (stakerOf=${bc.staker ?? "?"})`);
+  if (bc?.claimable)
+    alerts.push(`BuzzChain: pending ${bc.pendingBuzz.toFixed(5)} BUZZ >= 1 BUZZ — siap klaim`);
   return alerts;
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
@@ -18,6 +18,7 @@ import { gamatilesStatus, formatGamatilesStatus } from "./gamatiles.js";
 import { polyesterStatus, formatPolyesterStatus } from "./polyester.js";
 import { lightchainStatus, formatLightchainStatus } from "./lightchain.js";
 import { asichainStatus, formatAsichainStatus } from "./asichain.js";
+import { buzzchainStatus, formatBuzzchainStatus } from "./buzzchain.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -119,6 +120,12 @@ if (cmd === "asichain") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "buzzchain") {
+  const s = await buzzchainStatus();
+  console.log(formatBuzzchainStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -146,5 +153,6 @@ Perintah:
   polyester Status Polyester (10 trade + 10 swap harian testnet, min 3.000 USDT/leg)
   lightchain Status Lightchain (saldo LCAI/nonce/kontrak, chain 8200)
   asichain Status ASI Chain (saldo ASI + kelayakan faucet, blockDAG)
+  buzzchain Status BuzzChain (seat #2842/pending BUZZ/blok sequencer)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);

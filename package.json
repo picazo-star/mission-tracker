@@ -23,6 +23,7 @@
     "gamatiles": "node src/index.js gamatiles",
     "polyester": "node src/index.js polyester",
     "lightchain": "node src/index.js lightchain",
+    "buzzchain": "node src/index.js buzzchain",
     "summary": "node src/index.js summary"
   },
   "engines": {
