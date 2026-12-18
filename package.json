@@ -24,6 +24,7 @@
     "polyester": "node src/index.js polyester",
     "lightchain": "node src/index.js lightchain",
     "buzzchain": "node src/index.js buzzchain",
+    "nilly": "node src/index.js nilly",
     "summary": "node src/index.js summary"
   },
   "engines": {

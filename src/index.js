@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
@@ -19,6 +19,7 @@ import { polyesterStatus, formatPolyesterStatus } from "./polyester.js";
 import { lightchainStatus, formatLightchainStatus } from "./lightchain.js";
 import { asichainStatus, formatAsichainStatus } from "./asichain.js";
 import { buzzchainStatus, formatBuzzchainStatus } from "./buzzchain.js";
+import { nillyStatus, formatNillyStatus } from "./nilly.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -126,6 +127,12 @@ if (cmd === "buzzchain") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "nilly") {
+  const s = nillyStatus();
+  console.log(formatNillyStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -154,5 +161,6 @@ Perintah:
   lightchain Status Lightchain (saldo LCAI/nonce/kontrak, chain 8200)
   asichain Status ASI Chain (saldo ASI + kelayakan faucet, blockDAG)
   buzzchain Status BuzzChain (seat #2842/pending BUZZ/blok sequencer)
+  nilly  Status nilly (trade harian 0,0001 ETH/estimasi poin/koin graduated)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);

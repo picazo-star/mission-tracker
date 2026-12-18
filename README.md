@@ -83,7 +83,15 @@ dashboard.
   seat yang tidak lagi atas nama EOA ditandai apa adanya. Sequencer
   macet di blok 698 sejak 27 Nov 2026; snapshot/BGE belum diumumkan
   (cek 16 Des 2026). Modul tidak mengklaim reward.
-- **summary** — menjalankan ketujuh belas modul di atas secara paralel dan menampilkan
+- **nilly** — launchpad testnet Base Sepolia: trade harian 0,0001 ETH
+  (beli token baru tiap hari, +20 poin/hari trade), dibaca dari
+  `daily-state.json` + `daily-log.md` run harian otomatis (tanpa jaringan).
+  Poin resmi hanya terbaca lewat profil browser (verifikasi mingguan,
+  indexing lag ~20 poin) — modul menampilkan estimasi poin log beserta
+  verifikasi profil terakhir, progres graduation koin Edy, dan menandai
+  BASI bila trade terakhir >= 2 hari lalu serta state/log tidak sinkron.
+  Tanpa launch/graduation/takeover/claim otomatis.
+- **summary** — menjalankan kedelapan belas modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -107,6 +115,7 @@ node src/index.js polyester
 node src/index.js lightchain
 node src/index.js asichain
 node src/index.js buzzchain
+node src/index.js nilly
 node src/index.js summary
 ```
 
@@ -177,6 +186,11 @@ publik chain 8200; saldo rendah dan kontrak hilang ditandai apa adanya.
 Perintah `asichain` menampilkan saldo ASI wallet dan status faucet
 (jumlah per klaim, ceiling kelayakan, layak/tidak layak klaim) via API
 faucet publik; saldo rendah ditandai apa adanya.
+Perintah `nilly` menampilkan trade harian terakhir (token, hari ke-berapa,
+blok), jumlah market terbeli unik, estimasi poin dari log + verifikasi
+profil terakhir, dan koin Edy yang sudah graduated, dari file state + log
+run harian (tanpa jaringan); trade terakhir >= 2 hari lalu ditandai BASI
+dan selisih tanggal state vs log ditandai tidak sinkron.
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,

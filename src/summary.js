@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan ketujuh belas modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kedelapan belas modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -26,6 +26,7 @@ import { polyesterStatus, formatPolyesterStatus } from "./polyester.js";
 import { lightchainStatus, formatLightchainStatus } from "./lightchain.js";
 import { asichainStatus, formatAsichainStatus } from "./asichain.js";
 import { buzzchainStatus, formatBuzzchainStatus } from "./buzzchain.js";
+import { nillyStatus, formatNillyStatus } from "./nilly.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -45,6 +46,7 @@ const MODULES = [
   { key: "lightchain", label: "Lightchain", run: lightchainStatus, format: formatLightchainStatus },
   { key: "asichain", label: "ASI Chain", run: asichainStatus, format: formatAsichainStatus },
   { key: "buzzchain", label: "BuzzChain", run: buzzchainStatus, format: formatBuzzchainStatus },
+  { key: "nilly", label: "nilly", run: nillyStatus, format: formatNillyStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -229,6 +231,21 @@ export function collectAlerts(results) {
     alerts.push(`BuzzChain: seat #${bc.seatId} tidak lagi ter-stake atas nama EOA (stakerOf=${bc.staker ?? "?"})`);
   if (bc?.claimable)
     alerts.push(`BuzzChain: pending ${bc.pendingBuzz.toFixed(5)} BUZZ >= 1 BUZZ — siap klaim`);
+  const nl = results.nilly?.value;
+  if (nl && !nl.latest)
+    alerts.push(`nilly: state harian tidak terbaca (${nl.readError})`);
+  if (nl?.latest?.stale)
+    alerts.push(
+      `nilly: trade terakhir ${nl.latest.state.lastDate} (${nl.latest.daysSinceLast} hari lalu) — run harian mungkin terlewat`,
+    );
+  if (nl?.latest?.stateLogMismatch)
+    alerts.push(
+      `nilly: state/log tidak sinkron (state ${nl.latest.state.lastDate}, log ${nl.latest.log.latest.date})`,
+    );
+  if (nl?.latest?.state?.duplicateMarkets)
+    alerts.push(
+      `nilly: ${nl.latest.state.duplicateMarkets} market duplikat di daily-state.json — state mungkin rusak`,
+    );
   return alerts;
 }
 
