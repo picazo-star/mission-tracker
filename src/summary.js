@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kedelapan belas modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kesembilan belas modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -27,6 +27,7 @@ import { lightchainStatus, formatLightchainStatus } from "./lightchain.js";
 import { asichainStatus, formatAsichainStatus } from "./asichain.js";
 import { buzzchainStatus, formatBuzzchainStatus } from "./buzzchain.js";
 import { nillyStatus, formatNillyStatus } from "./nilly.js";
+import { kenomicStatus, formatKenomicStatus } from "./kenomic.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -47,6 +48,7 @@ const MODULES = [
   { key: "asichain", label: "ASI Chain", run: asichainStatus, format: formatAsichainStatus },
   { key: "buzzchain", label: "BuzzChain", run: buzzchainStatus, format: formatBuzzchainStatus },
   { key: "nilly", label: "nilly", run: nillyStatus, format: formatNillyStatus },
+  { key: "kenomic", label: "Kenomic", run: kenomicStatus, format: formatKenomicStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -246,6 +248,15 @@ export function collectAlerts(results) {
     alerts.push(
       `nilly: ${nl.latest.state.duplicateMarkets} market duplikat di daily-state.json — state mungkin rusak`,
     );
+  const km = results.kenomic?.value;
+  if (km && km.ok === false && km.rpcError)
+    alerts.push(`Kenomic: RPC Arbitrum Sepolia tidak terjangkau (${km.rpcError})`);
+  if (km && !km.rpcError && km.chainOk === false)
+    alerts.push(`Kenomic: RPC menjawab chain ${km.chainId}, bukan 421614`);
+  if (km?.lowEth)
+    alerts.push(`Kenomic: saldo ${km.ethBalance.toFixed(5)} ETH rendah — gas rutinitas harian menipis`);
+  if (km?.lowK2usd)
+    alerts.push(`Kenomic: saldo ${km.k2usdBalance.toFixed(2)} K2USD rendah — mint harian maks 50.000 dulu`);
   return alerts;
 }
 

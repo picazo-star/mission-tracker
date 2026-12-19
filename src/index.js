@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
@@ -20,6 +20,7 @@ import { lightchainStatus, formatLightchainStatus } from "./lightchain.js";
 import { asichainStatus, formatAsichainStatus } from "./asichain.js";
 import { buzzchainStatus, formatBuzzchainStatus } from "./buzzchain.js";
 import { nillyStatus, formatNillyStatus } from "./nilly.js";
+import { kenomicStatus, formatKenomicStatus } from "./kenomic.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -133,6 +134,12 @@ if (cmd === "nilly") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "kenomic") {
+  const s = await kenomicStatus();
+  console.log(formatKenomicStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -162,5 +169,6 @@ Perintah:
   asichain Status ASI Chain (saldo ASI + kelayakan faucet, blockDAG)
   buzzchain Status BuzzChain (seat #2842/pending BUZZ/blok sequencer)
   nilly  Status nilly (trade harian 0,0001 ETH/estimasi poin/koin graduated)
+  kenomic Status Kenomic (saldo ETH/K2USD/NASGR Arbitrum Sepolia + poin terakhir)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);

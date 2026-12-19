@@ -91,7 +91,16 @@ dashboard.
   verifikasi profil terakhir, progres graduation koin Edy, dan menandai
   BASI bila trade terakhir >= 2 hari lalu serta state/log tidak sinkron.
   Tanpa launch/graduation/takeover/claim otomatis.
-- **summary** — menjalankan kedelapan belas modul di atas secara paralel dan menampilkan
+- **Kenomic** — platform launch token AI testnet Arbitrum Sepolia
+  (chain 421614): saldo ETH EOA (gas), saldo K2USD (modal trade/launch,
+  mint harian maks 50.000), dan saldo NASGR (token Nasgor Edy, launch
+  19 Des 2026; saldo 0 = alokasi creator vesting), dibaca read-only via
+  RPC publik dengan fallback (RPC resmi menolak 403 dari VM). Poin/rank
+  hanya terbaca lewat API terautentikasi — modul tidak memakai cookie
+  sesi, jadi poin ditampilkan sebagai catatan terverifikasi terakhir
+  bertanggal (4.678, rank #11.165 per 19 Des 2026). ETH < 0,01 atau
+  K2USD < 1.000 ditandai RENDAH.
+- **summary** — menjalankan kesembilan belas modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -116,6 +125,7 @@ node src/index.js lightchain
 node src/index.js asichain
 node src/index.js buzzchain
 node src/index.js nilly
+node src/index.js kenomic
 node src/index.js summary
 ```
 
@@ -191,6 +201,9 @@ blok), jumlah market terbeli unik, estimasi poin dari log + verifikasi
 profil terakhir, dan koin Edy yang sudah graduated, dari file state + log
 run harian (tanpa jaringan); trade terakhir >= 2 hari lalu ditandai BASI
 dan selisih tanggal state vs log ditandai tidak sinkron.
+Perintah `kenomic` menampilkan saldo ETH/K2USD/NASGR EOA di Arbitrum
+Sepolia via RPC publik (fallback dua RPC) beserta poin terakhir
+terverifikasi bertanggal; poin live tidak dibaca karena butuh cookie sesi.
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,

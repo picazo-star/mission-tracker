@@ -25,6 +25,7 @@
     "lightchain": "node src/index.js lightchain",
     "buzzchain": "node src/index.js buzzchain",
     "nilly": "node src/index.js nilly",
+    "kenomic": "node src/index.js kenomic",
     "summary": "node src/index.js summary"
   },
   "engines": {
