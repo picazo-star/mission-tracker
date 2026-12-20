@@ -100,7 +100,14 @@ dashboard.
   sesi, jadi poin ditampilkan sebagai catatan terverifikasi terakhir
   bertanggal (4.678, rank #11.165 per 19 Des 2026). ETH < 0,01 atau
   K2USD < 1.000 ditandai RENDAH.
-- **summary** — menjalankan kesembilan belas modul di atas secara paralel dan menampilkan
+- **GlobalMPC** — mining/quest harian otomatis penuh (signing lokal EOA,
+  relayer opBNB): run log harian, rentetan hari terblokir HTTP 429 Vercel
+  Security Checkpoint (sejak 15 Des 2026; cek harian saja tanpa workaround
+  sesuai keputusan Edy 19 Des), dan state terverifikasi terakhir (quest
+  17/22, energy/Crew 131 per 14 Des 2026), dibaca dari file run log cron
+  (tanpa jaringan). Run terakhir >= 2 hari lalu ditandai BASI; $MPC belum
+  terbit (cek 19 Des 2026).
+- **summary** — menjalankan kedua puluh modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -126,6 +133,7 @@ node src/index.js asichain
 node src/index.js buzzchain
 node src/index.js nilly
 node src/index.js kenomic
+node src/index.js globalmpc
 node src/index.js summary
 ```
 
@@ -204,6 +212,9 @@ dan selisih tanggal state vs log ditandai tidak sinkron.
 Perintah `kenomic` menampilkan saldo ETH/K2USD/NASGR EOA di Arbitrum
 Sepolia via RPC publik (fallback dua RPC) beserta poin terakhir
 terverifikasi bertanggal; poin live tidak dibaca karena butuh cookie sesi.
+Perintah `globalmpc` menampilkan run harian terakhir, rentetan hari
+terblokir 429 checkpoint, dan state terverifikasi terakhir dari file run
+log (tanpa jaringan); terblokir dilaporkan apa adanya, bukan error modul.
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,

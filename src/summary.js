@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kesembilan belas modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kedua puluh modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -28,6 +28,7 @@ import { asichainStatus, formatAsichainStatus } from "./asichain.js";
 import { buzzchainStatus, formatBuzzchainStatus } from "./buzzchain.js";
 import { nillyStatus, formatNillyStatus } from "./nilly.js";
 import { kenomicStatus, formatKenomicStatus } from "./kenomic.js";
+import { globalmpcStatus, formatGlobalMpcStatus } from "./globalmpc.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -49,6 +50,7 @@ const MODULES = [
   { key: "buzzchain", label: "BuzzChain", run: buzzchainStatus, format: formatBuzzchainStatus },
   { key: "nilly", label: "nilly", run: nillyStatus, format: formatNillyStatus },
   { key: "kenomic", label: "Kenomic", run: kenomicStatus, format: formatKenomicStatus },
+  { key: "globalmpc", label: "GlobalMPC", run: globalmpcStatus, format: formatGlobalMpcStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -257,6 +259,17 @@ export function collectAlerts(results) {
     alerts.push(`Kenomic: saldo ${km.ethBalance.toFixed(5)} ETH rendah — gas rutinitas harian menipis`);
   if (km?.lowK2usd)
     alerts.push(`Kenomic: saldo ${km.k2usdBalance.toFixed(2)} K2USD rendah — mint harian maks 50.000 dulu`);
+  const gm = results.globalmpc?.value;
+  if (gm && !gm.latest)
+    alerts.push(`GlobalMPC: run log tidak terbaca (${gm.readError})`);
+  if (gm?.latest?.stale)
+    alerts.push(
+      `GlobalMPC: run terakhir ${gm.latest.latest.date} (${gm.latest.daysSinceLatest} hari lalu) — run harian mungkin terlewat`,
+    );
+  if (gm?.latest?.latest?.blocked429)
+    alerts.push(
+      `GlobalMPC: TERBLOKIR 429 Vercel checkpoint ${gm.latest.blockedStreak} hari berturut-turut — cek harian saja, tanpa workaround`,
+    );
   return alerts;
 }
 

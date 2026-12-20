@@ -26,6 +26,7 @@
     "buzzchain": "node src/index.js buzzchain",
     "nilly": "node src/index.js nilly",
     "kenomic": "node src/index.js kenomic",
+    "globalmpc": "node src/index.js globalmpc",
     "summary": "node src/index.js summary"
   },
   "engines": {
