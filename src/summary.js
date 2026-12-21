@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kedua puluh modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kedua puluh satu modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -29,6 +29,7 @@ import { buzzchainStatus, formatBuzzchainStatus } from "./buzzchain.js";
 import { nillyStatus, formatNillyStatus } from "./nilly.js";
 import { kenomicStatus, formatKenomicStatus } from "./kenomic.js";
 import { globalmpcStatus, formatGlobalMpcStatus } from "./globalmpc.js";
+import { zentraoneStatus, formatZentraOneStatus } from "./zentraone.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -51,6 +52,7 @@ const MODULES = [
   { key: "nilly", label: "nilly", run: nillyStatus, format: formatNillyStatus },
   { key: "kenomic", label: "Kenomic", run: kenomicStatus, format: formatKenomicStatus },
   { key: "globalmpc", label: "GlobalMPC", run: globalmpcStatus, format: formatGlobalMpcStatus },
+  { key: "zentraone", label: "ZentraOne", run: zentraoneStatus, format: formatZentraOneStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -269,6 +271,17 @@ export function collectAlerts(results) {
   if (gm?.latest?.latest?.blocked429)
     alerts.push(
       `GlobalMPC: TERBLOKIR 429 Vercel checkpoint ${gm.latest.blockedStreak} hari berturut-turut — cek harian saja, tanpa workaround`,
+    );
+  const zo = results.zentraone?.value;
+  if (zo && !zo.latest)
+    alerts.push(`ZentraOne: catatan run harian tidak terbaca (${zo.readError})`);
+  if (zo?.latest?.stale)
+    alerts.push(
+      `ZentraOne: run terakhir ${zo.latest.latest.date} (${zo.latest.daysSinceLatest} hari lalu) — run harian mungkin terlewat`,
+    );
+  if (zo?.latest && zo.latest.latest.questDone !== null && !zo.latest.questComplete)
+    alerts.push(
+      `ZentraOne: Quest Progress ${zo.latest.latest.questDone}/${zo.latest.latest.questTotal} belum tuntas`,
     );
   return alerts;
 }

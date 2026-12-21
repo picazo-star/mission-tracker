@@ -27,6 +27,7 @@
     "nilly": "node src/index.js nilly",
     "kenomic": "node src/index.js kenomic",
     "globalmpc": "node src/index.js globalmpc",
+    "zentraone": "node src/index.js zentraone",
     "summary": "node src/index.js summary"
   },
   "engines": {
