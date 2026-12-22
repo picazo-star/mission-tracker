@@ -28,6 +28,7 @@
     "kenomic": "node src/index.js kenomic",
     "globalmpc": "node src/index.js globalmpc",
     "zentraone": "node src/index.js zentraone",
+    "crytex": "node src/index.js crytex",
     "summary": "node src/index.js summary"
   },
   "engines": {

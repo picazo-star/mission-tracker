@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
@@ -23,6 +23,7 @@ import { nillyStatus, formatNillyStatus } from "./nilly.js";
 import { kenomicStatus, formatKenomicStatus } from "./kenomic.js";
 import { globalmpcStatus, formatGlobalMpcStatus } from "./globalmpc.js";
 import { zentraoneStatus, formatZentraOneStatus } from "./zentraone.js";
+import { crytexStatus, formatCrytexStatus } from "./crytex.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -154,6 +155,12 @@ if (cmd === "zentraone") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "crytex") {
+  const s = crytexStatus();
+  console.log(formatCrytexStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -186,5 +193,6 @@ Perintah:
   kenomic Status Kenomic (saldo ETH/K2USD/NASGR Arbitrum Sepolia + poin terakhir)
   globalmpc Status GlobalMPC (run harian/terblokir 429/state terverifikasi terakhir)
   zentraone Status ZentraOne (XP/peringkat/Quest Progress dari catatan run harian)
+  crytex Status Crytex (saldo USD/CTX bebas + staking dari catatan run 6 jam)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);

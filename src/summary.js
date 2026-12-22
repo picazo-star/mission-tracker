@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kedua puluh satu modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kedua puluh dua modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -30,6 +30,7 @@ import { nillyStatus, formatNillyStatus } from "./nilly.js";
 import { kenomicStatus, formatKenomicStatus } from "./kenomic.js";
 import { globalmpcStatus, formatGlobalMpcStatus } from "./globalmpc.js";
 import { zentraoneStatus, formatZentraOneStatus } from "./zentraone.js";
+import { crytexStatus, formatCrytexStatus } from "./crytex.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -53,6 +54,7 @@ const MODULES = [
   { key: "kenomic", label: "Kenomic", run: kenomicStatus, format: formatKenomicStatus },
   { key: "globalmpc", label: "GlobalMPC", run: globalmpcStatus, format: formatGlobalMpcStatus },
   { key: "zentraone", label: "ZentraOne", run: zentraoneStatus, format: formatZentraOneStatus },
+  { key: "crytex", label: "Crytex", run: crytexStatus, format: formatCrytexStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -283,6 +285,17 @@ export function collectAlerts(results) {
     alerts.push(
       `ZentraOne: Quest Progress ${zo.latest.latest.questDone}/${zo.latest.latest.questTotal} belum tuntas`,
     );
+  const cx = results.crytex?.value;
+  if (cx && !cx.latest)
+    alerts.push(`Crytex: catatan run 6 jam tidak terbaca (${cx.readError})`);
+  if (cx?.latest?.stale)
+    alerts.push(
+      `Crytex: run terakhir ${cx.latest.latest.date} (${cx.latest.daysSinceLatest} hari lalu) — cron 6 jam mungkin terlewat`,
+    );
+  if (cx?.latest?.restakeReady)
+    alerts.push("Crytex: CTX bebas >= 1.000 — siap stake ulang");
+  if (cx?.latest?.withdrawReady)
+    alerts.push("Crytex: USD bebas >= $10 — siap withdraw BEP20 (cek kunci bonus di docs resmi)");
   return alerts;
 }
 

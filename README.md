@@ -114,7 +114,16 @@ dashboard.
   terbaca lewat sesi browser). Baris turunan [event]/[fact] dilewati supaya
   satu run tidak terhitung dua kali; Quest Progress belum tuntas dan
   catatan run >= 2 hari lalu (BASI) ditandai apa adanya.
-- **summary** — menjalankan kedua puluh satu modul di atas secara paralel dan menampilkan
+- **Crytex** — bonus gratis + staking CTX (rutinitas otomatis 6 jam:
+  klaim profit stake, spin Mystery Box gratis, stake ulang hanya bila
+  CTX bebas >= 1.000, withdraw hanya bila USD bebas >= $10 via BEP20;
+  tanpa deposit/fee): saldo USD/CTX bebas, staking, dan total claimed
+  run terakhir, dibaca dari baris catatan run 6 jam di file memori
+  harian (tanpa jaringan; saldo live hanya terbaca lewat sesi browser).
+  Bonus/CTX internal dan belum bisa ditarik menurut docs resmi Crytex —
+  tidak pernah dilaporkan sebagai uang tunai; catatan run >= 2 hari
+  lalu ditandai BASI.
+- **summary** — menjalankan kedua puluh dua modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -141,6 +150,8 @@ node src/index.js buzzchain
 node src/index.js nilly
 node src/index.js kenomic
 node src/index.js globalmpc
+node src/index.js zentraone
+node src/index.js crytex
 node src/index.js summary
 ```
 
@@ -225,6 +236,10 @@ log (tanpa jaringan); terblokir dilaporkan apa adanya, bukan error modul.
 Perintah `zentraone` menampilkan XP/peringkat/Quest Progress ZentraOne
 run terakhir beserta selisih XP terhadap run sebelumnya, dari catatan
 run harian di file memori harian (tanpa jaringan).
+Perintah `crytex` menampilkan saldo USD/CTX bebas, staking, dan hasil
+klaim/box run 6 jam terakhir beserta status ambang stake ulang
+(>= 1.000 CTX bebas) dan withdraw (>= $10 bebas), dari catatan run di
+file memori harian (tanpa jaringan).
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,
