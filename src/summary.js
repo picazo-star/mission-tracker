@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kedua puluh dua modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kedua puluh tiga modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -31,6 +31,7 @@ import { kenomicStatus, formatKenomicStatus } from "./kenomic.js";
 import { globalmpcStatus, formatGlobalMpcStatus } from "./globalmpc.js";
 import { zentraoneStatus, formatZentraOneStatus } from "./zentraone.js";
 import { crytexStatus, formatCrytexStatus } from "./crytex.js";
+import { asentumStatus, formatAsentumStatus } from "./asentum.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -55,6 +56,7 @@ const MODULES = [
   { key: "globalmpc", label: "GlobalMPC", run: globalmpcStatus, format: formatGlobalMpcStatus },
   { key: "zentraone", label: "ZentraOne", run: zentraoneStatus, format: formatZentraOneStatus },
   { key: "crytex", label: "Crytex", run: crytexStatus, format: formatCrytexStatus },
+  { key: "asentum", label: "Asentum", run: asentumStatus, format: formatAsentumStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -296,6 +298,17 @@ export function collectAlerts(results) {
     alerts.push("Crytex: CTX bebas >= 1.000 — siap stake ulang");
   if (cx?.latest?.withdrawReady)
     alerts.push("Crytex: USD bebas >= $10 — siap withdraw BEP20 (cek kunci bonus di docs resmi)");
+  const as = results.asentum?.value;
+  if (as && !as.latest)
+    alerts.push(`Asentum: catatan run harian tidak terbaca (${as.readError})`);
+  if (as?.latest?.stale)
+    alerts.push(
+      `Asentum: run terakhir ${as.latest.latest.date} (${as.latest.daysSinceLatest} hari lalu) — run harian mungkin terlewat`,
+    );
+  if (as?.latest?.wormholeReady)
+    alerts.push("Asentum: saldo >= 5 ASE — Wormhole City Practice siap dimainkan");
+  if (as?.latest?.latest?.faucetRejected)
+    alerts.push("Asentum: faucet dashboard ditolak (X strength belum ter-skor) — faucet Telegram 5 ASE/jam adalah klik Edy");
   return alerts;
 }
 

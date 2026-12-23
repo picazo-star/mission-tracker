@@ -123,7 +123,14 @@ dashboard.
   Bonus/CTX internal dan belum bisa ditarik menurut docs resmi Crytex —
   tidak pernah dilaporkan sebagai uang tunai; catatan run >= 2 hari
   lalu ditandai BASI.
-- **summary** — menjalankan kedua puluh dua modul di atas secara paralel dan menampilkan
+- **Asentum** — testnet (chain 1423): XP, rank, streak, saldo ASE, dan
+  status quest check-in/dig ASE Vegas run terakhir, dibaca dari baris
+  catatan run harian di file memori harian (tanpa jaringan; XP live
+  hanya terbaca lewat sesi browser dashboard). Saldo >= 5 ASE ditandai
+  SIAP Wormhole City Practice; faucet dashboard yang ditolak (X
+  strength belum ter-skor) dan catatan run >= 2 hari lalu (BASI)
+  ditandai apa adanya. Stake ASE mainnet berbayar dilewati.
+- **summary** — menjalankan kedua puluh tiga modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -152,6 +159,7 @@ node src/index.js kenomic
 node src/index.js globalmpc
 node src/index.js zentraone
 node src/index.js crytex
+node src/index.js asentum
 node src/index.js summary
 ```
 
@@ -240,6 +248,10 @@ Perintah `crytex` menampilkan saldo USD/CTX bebas, staking, dan hasil
 klaim/box run 6 jam terakhir beserta status ambang stake ulang
 (>= 1.000 CTX bebas) dan withdraw (>= $10 bebas), dari catatan run di
 file memori harian (tanpa jaringan).
+Perintah `asentum` menampilkan XP/rank/streak/saldo ASE Asentum run
+terakhir beserta selisih XP terhadap run sebelumnya dan status ambang
+Wormhole City Practice (>= 5 ASE), dari catatan run di file memori
+harian (tanpa jaringan).
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,

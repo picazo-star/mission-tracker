@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|asentum|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
@@ -24,6 +24,7 @@ import { kenomicStatus, formatKenomicStatus } from "./kenomic.js";
 import { globalmpcStatus, formatGlobalMpcStatus } from "./globalmpc.js";
 import { zentraoneStatus, formatZentraOneStatus } from "./zentraone.js";
 import { crytexStatus, formatCrytexStatus } from "./crytex.js";
+import { asentumStatus, formatAsentumStatus } from "./asentum.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -161,6 +162,12 @@ if (cmd === "crytex") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "asentum") {
+  const s = asentumStatus();
+  console.log(formatAsentumStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -194,5 +201,6 @@ Perintah:
   globalmpc Status GlobalMPC (run harian/terblokir 429/state terverifikasi terakhir)
   zentraone Status ZentraOne (XP/peringkat/Quest Progress dari catatan run harian)
   crytex Status Crytex (saldo USD/CTX bebas + staking dari catatan run 6 jam)
+  asentum Status Asentum (XP/rank/streak/saldo ASE dari catatan run harian)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);

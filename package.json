@@ -29,6 +29,7 @@
     "globalmpc": "node src/index.js globalmpc",
     "zentraone": "node src/index.js zentraone",
     "crytex": "node src/index.js crytex",
+    "asentum": "node src/index.js asentum",
     "summary": "node src/index.js summary"
   },
   "engines": {
