@@ -30,6 +30,7 @@
     "zentraone": "node src/index.js zentraone",
     "crytex": "node src/index.js crytex",
     "asentum": "node src/index.js asentum",
+    "xcroll": "node src/index.js xcroll",
     "summary": "node src/index.js summary"
   },
   "engines": {

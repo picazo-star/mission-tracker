@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kedua puluh tiga modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kedua puluh empat modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -32,6 +32,7 @@ import { globalmpcStatus, formatGlobalMpcStatus } from "./globalmpc.js";
 import { zentraoneStatus, formatZentraOneStatus } from "./zentraone.js";
 import { crytexStatus, formatCrytexStatus } from "./crytex.js";
 import { asentumStatus, formatAsentumStatus } from "./asentum.js";
+import { xcrollStatus, formatXcrollStatus } from "./xcroll.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -57,6 +58,7 @@ const MODULES = [
   { key: "zentraone", label: "ZentraOne", run: zentraoneStatus, format: formatZentraOneStatus },
   { key: "crytex", label: "Crytex", run: crytexStatus, format: formatCrytexStatus },
   { key: "asentum", label: "Asentum", run: asentumStatus, format: formatAsentumStatus },
+  { key: "xcroll", label: "Xcroll", run: xcrollStatus, format: formatXcrollStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -309,6 +311,21 @@ export function collectAlerts(results) {
     alerts.push("Asentum: saldo >= 5 ASE — Wormhole City Practice siap dimainkan");
   if (as?.latest?.latest?.faucetRejected)
     alerts.push("Asentum: faucet dashboard ditolak (X strength belum ter-skor) — faucet Telegram 5 ASE/jam adalah klik Edy");
+  const xc = results.xcroll?.value;
+  if (xc && !xc.latest)
+    alerts.push(`Xcroll: catatan run harian tidak terbaca (${xc.readError})`);
+  if (xc?.latest?.stale)
+    alerts.push(
+      `Xcroll: run terakhir ${xc.latest.latest.date} (${xc.latest.daysSinceLatest} hari lalu) — run harian mungkin terlewat`,
+    );
+  if (xc?.latest?.latest?.snapshotAnnounced)
+    alerts.push("Xcroll: SNAPSHOT DIUMUMKAN — hentikan rutinitas harian, laporkan ke Edy");
+  if (xc?.latest?.latest?.onchainBlocked)
+    alerts.push("Xcroll: onchain check-in +60P & vote poll +40P terblokir dialog wallet ekstensi");
+  if (xc?.latest?.latest?.replyBlocked)
+    alerts.push("Xcroll: Reply today's post +20P menunggu reply Edy sendiri");
+  if (xc?.latest?.latest?.telegramBlocked)
+    alerts.push("Xcroll: Telegram daily message +10P menunggu login Telegram Web Edy");
   return alerts;
 }
 

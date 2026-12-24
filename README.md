@@ -130,7 +130,18 @@ dashboard.
   SIAP Wormhole City Practice; faucet dashboard yang ditolak (X
   strength belum ter-skor) dan catatan run >= 2 hari lalu (BASI)
   ditandai apa adanya. Stake ASE mainnet berbayar dilewati.
-- **summary** — menjalankan kedua puluh tiga modul di atas secara paralel dan menampilkan
+- **Xcroll** — quest harian otomatis sampai snapshot (check-in web +
+  misi sosial klik-link; onchain daily check-in +60P dan vote poll
+  +40P hanya gas BNB, value 0, maks 0,0003 BNB/hari): poin, misi
+  selesai/total, dan hari check-in web run terakhir, dibaca dari
+  baris catatan run harian di file memori harian (tanpa jaringan;
+  poin live hanya terbaca lewat sesi browser, sesi API httpOnly).
+  Reply X harian dan Telegram daily message adalah langkah Edy,
+  misi app hanya di app mobile, dan leg onchain yang berhenti di
+  dialog wallet ekstensi ditandai apa adanya. Akhir season belum
+  pasti (halaman 4 Jan 2027 vs API 17 Jan 2027); catatan run >= 2
+  hari lalu ditandai BASI.
+- **summary** — menjalankan kedua puluh empat modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -160,6 +171,7 @@ node src/index.js globalmpc
 node src/index.js zentraone
 node src/index.js crytex
 node src/index.js asentum
+node src/index.js xcroll
 node src/index.js summary
 ```
 
@@ -252,6 +264,11 @@ Perintah `asentum` menampilkan XP/rank/streak/saldo ASE Asentum run
 terakhir beserta selisih XP terhadap run sebelumnya dan status ambang
 Wormhole City Practice (>= 5 ASE), dari catatan run di file memori
 harian (tanpa jaringan).
+Perintah `xcroll` menampilkan poin/misi/check-in web Xcroll run
+terakhir beserta selisih poin terhadap run sebelumnya dan daftar
+terblokir (reply X/Telegram langkah Edy, misi app, dialog wallet
+ekstensi untuk leg onchain), dari catatan run di file memori harian
+(tanpa jaringan).
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,
