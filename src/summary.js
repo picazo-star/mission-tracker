@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kedua puluh empat modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kedua puluh lima modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -33,6 +33,7 @@ import { zentraoneStatus, formatZentraOneStatus } from "./zentraone.js";
 import { crytexStatus, formatCrytexStatus } from "./crytex.js";
 import { asentumStatus, formatAsentumStatus } from "./asentum.js";
 import { xcrollStatus, formatXcrollStatus } from "./xcroll.js";
+import { seasonsStatus, formatSeasonsStatus } from "./seasons.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -59,6 +60,7 @@ const MODULES = [
   { key: "crytex", label: "Crytex", run: crytexStatus, format: formatCrytexStatus },
   { key: "asentum", label: "Asentum", run: asentumStatus, format: formatAsentumStatus },
   { key: "xcroll", label: "Xcroll", run: xcrollStatus, format: formatXcrollStatus },
+  { key: "seasons", label: "Seasons", run: seasonsStatus, format: formatSeasonsStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -326,6 +328,21 @@ export function collectAlerts(results) {
     alerts.push("Xcroll: Reply today's post +20P menunggu reply Edy sendiri");
   if (xc?.latest?.latest?.telegramBlocked)
     alerts.push("Xcroll: Telegram daily message +10P menunggu login Telegram Web Edy");
+  const sn = results.seasons?.value;
+  if (sn && !sn.latest)
+    alerts.push(`Seasons: catatan run harian tidak terbaca (${sn.readError})`);
+  if (sn?.latest?.stale)
+    alerts.push(
+      `Seasons: run terakhir ${sn.latest.latest.date} (${sn.latest.daysSinceLatest} hari lalu) — check-in harian mungkin terlewat`,
+    );
+  if (sn?.latest?.latest?.checkInFailed)
+    alerts.push("Seasons: check-in terakhir BELUM tercatat (gagal Turnstile) — Edy perlu check-in manual");
+  if (sn?.latest?.latest?.onHold)
+    alerts.push(
+      `Seasons: klaim $SEAS ON HOLD${sn.latest.latest.underReview ? " (wallet under review tim Seasons)" : ""} — klaim butuh tanda tangan Edy, tidak otomatis`,
+    );
+  if (sn?.latest?.latest?.snapshotAnnounced)
+    alerts.push("Seasons: SNAPSHOT DIUMUMKAN — hentikan check-in harian, laporkan ke Edy");
   return alerts;
 }
 

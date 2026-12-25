@@ -31,6 +31,7 @@
     "crytex": "node src/index.js crytex",
     "asentum": "node src/index.js asentum",
     "xcroll": "node src/index.js xcroll",
+    "seasons": "node src/index.js seasons",
     "summary": "node src/index.js summary"
   },
   "engines": {

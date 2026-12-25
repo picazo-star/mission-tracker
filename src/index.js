@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|asentum|xcroll|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|asentum|xcroll|seasons|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
@@ -26,6 +26,7 @@ import { zentraoneStatus, formatZentraOneStatus } from "./zentraone.js";
 import { crytexStatus, formatCrytexStatus } from "./crytex.js";
 import { asentumStatus, formatAsentumStatus } from "./asentum.js";
 import { xcrollStatus, formatXcrollStatus } from "./xcroll.js";
+import { seasonsStatus, formatSeasonsStatus } from "./seasons.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -175,6 +176,12 @@ if (cmd === "xcroll") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "seasons") {
+  const s = seasonsStatus();
+  console.log(formatSeasonsStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -210,5 +217,6 @@ Perintah:
   crytex Status Crytex (saldo USD/CTX bebas + staking dari catatan run 6 jam)
   asentum Status Asentum (XP/rank/streak/saldo ASE dari catatan run harian)
   xcroll Status Xcroll (poin/misi/check-in dari catatan run harian)
+  seasons Status Seasons (streak check-in Holiday/$SEAS/klaim on hold dari catatan run harian)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);

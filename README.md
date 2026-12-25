@@ -141,7 +141,15 @@ dashboard.
   dialog wallet ekstensi ditandai apa adanya. Akhir season belum
   pasti (halaman 4 Jan 2027 vs API 17 Jan 2027); catatan run >= 2
   hari lalu ditandai BASI.
-- **summary** — menjalankan kedua puluh empat modul di atas secara paralel dan menampilkan
+- **Seasons** — Holiday check-in Solana (s.d. 2 Jan 2027, double
+  rewards 25 Des 2026–2 Jan 2027): streak, reward hari ini, total dan
+  claimable $SEAS run terakhir, dibaca dari baris catatan run harian
+  di file memori harian (tanpa jaringan; klaim butuh tanda tangan
+  wallet Edy dan tercatat on hold karena wallet under review tim
+  Seasons — modul tidak pernah mengklaim). Check-in yang gagal
+  Turnstile dan menunggu check-in manual Edy, bonus yang belum
+  diterima, dan catatan run >= 2 hari lalu (BASI) ditandai apa adanya.
+- **summary** — menjalankan kedua puluh lima modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -172,6 +180,7 @@ node src/index.js zentraone
 node src/index.js crytex
 node src/index.js asentum
 node src/index.js xcroll
+node src/index.js seasons
 node src/index.js summary
 ```
 
@@ -269,6 +278,11 @@ terakhir beserta selisih poin terhadap run sebelumnya dan daftar
 terblokir (reply X/Telegram langkah Edy, misi app, dialog wallet
 ekstensi untuk leg onchain), dari catatan run di file memori harian
 (tanpa jaringan).
+Perintah `seasons` menampilkan streak check-in Holiday, reward hari
+ini, total/claimable $SEAS, dan status klaim on hold Seasons run
+terakhir beserta selisih total terhadap run sebelumnya, dari catatan
+run harian di file memori harian (tanpa jaringan; klaim tidak pernah
+otomatis karena butuh tanda tangan wallet Edy).
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,
