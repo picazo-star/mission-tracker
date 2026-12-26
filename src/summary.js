@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kedua puluh lima modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kedua puluh enam modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -34,6 +34,7 @@ import { crytexStatus, formatCrytexStatus } from "./crytex.js";
 import { asentumStatus, formatAsentumStatus } from "./asentum.js";
 import { xcrollStatus, formatXcrollStatus } from "./xcroll.js";
 import { seasonsStatus, formatSeasonsStatus } from "./seasons.js";
+import { vperpStatus, formatVperpStatus } from "./vperp.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -61,6 +62,7 @@ const MODULES = [
   { key: "asentum", label: "Asentum", run: asentumStatus, format: formatAsentumStatus },
   { key: "xcroll", label: "Xcroll", run: xcrollStatus, format: formatXcrollStatus },
   { key: "seasons", label: "Seasons", run: seasonsStatus, format: formatSeasonsStatus },
+  { key: "vperp", label: "VPERP", run: vperpStatus, format: formatVperpStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -343,6 +345,17 @@ export function collectAlerts(results) {
     );
   if (sn?.latest?.latest?.snapshotAnnounced)
     alerts.push("Seasons: SNAPSHOT DIUMUMKAN — hentikan check-in harian, laporkan ke Edy");
+  const vp = results.vperp?.value;
+  if (vp && !vp.latest)
+    alerts.push(`VPERP: state runner tidak terbaca (${vp.readError})`);
+  if (vp?.latest?.stale)
+    alerts.push(
+      `VPERP: run terakhir ${vp.latest.date} (${vp.latest.daysSinceLatest} hari lalu) — run harian mungkin terlewat`,
+    );
+  if (vp?.latest?.tradesOpen)
+    alerts.push(
+      `VPERP: ${vp.latest.tradesOpen} posisi MASIH TERBUKA — orphan tanpa monitoring TP/SL lokal?`,
+    );
   return alerts;
 }
 

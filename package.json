@@ -32,6 +32,7 @@
     "asentum": "node src/index.js asentum",
     "xcroll": "node src/index.js xcroll",
     "seasons": "node src/index.js seasons",
+    "vperp": "node src/index.js vperp",
     "summary": "node src/index.js summary"
   },
   "engines": {

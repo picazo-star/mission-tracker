@@ -149,7 +149,16 @@ dashboard.
   Seasons — modul tidak pernah mengklaim). Check-in yang gagal
   Turnstile dan menunggu check-in manual Edy, bonus yang belum
   diterima, dan catatan run >= 2 hari lalu (BASI) ditandai apa adanya.
-- **summary** — menjalankan kedua puluh lima modul di atas secara paralel dan menampilkan
+- **VPERP** — perp DEX testnet di VCore L1 (chain 20261028):
+  rutinitas harian 10 trade mengikuti arah market (margin 50 tUSDC,
+  leverage 20x, TP +8% margin / SL -5% / maks 12 menit), dibaca dari
+  `state.json` runner harian (tanpa jaringan/private key; modul
+  tidak membuka/menutup posisi). Posisi yang masih terbuka
+  (orphan runner mati, tanpa monitoring TP/SL lokal), state basi,
+  dan status ambang volume referral 10.000 USDC ditandai apa
+  adanya; rank kompetisi dari snapshot per jam bisa tertinggal
+  dari trade terakhir.
+- **summary** — menjalankan kedua puluh enam modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -181,6 +190,7 @@ node src/index.js crytex
 node src/index.js asentum
 node src/index.js xcroll
 node src/index.js seasons
+node src/index.js vperp
 node src/index.js summary
 ```
 
@@ -283,6 +293,11 @@ ini, total/claimable $SEAS, dan status klaim on hold Seasons run
 terakhir beserta selisih total terhadap run sebelumnya, dari catatan
 run harian di file memori harian (tanpa jaringan; klaim tidak pernah
 otomatis karena butuh tanda tangan wallet Edy).
+Perintah `vperp` menampilkan progres trade harian VPERP (selesai/
+target 10), PnL hari itu beserta menang/kalah dan trade terbaik/
+terburuk, equity tUSDC, rank kompetisi testnet-s1, dan volume
+kumulatif terhadap ambang reward referral 10.000 USDC, dari
+`state.json` runner harian (tanpa jaringan).
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,
