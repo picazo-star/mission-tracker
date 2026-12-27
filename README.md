@@ -158,7 +158,15 @@ dashboard.
   dan status ambang volume referral 10.000 USDC ditandai apa
   adanya; rank kompetisi dari snapshot per jam bisa tertinggal
   dari trade terakhir.
-- **summary** — menjalankan kedua puluh enam modul di atas secara paralel dan menampilkan
+- **RaveNet** — misi testnet multi-jaringan (Base/Ethereum/Arbitrum
+  Sepolia) untuk PTS (maks ~520 PTS/hari): tx harian runner (3 swap +
+  2 vault + 1 bridge + 1 self-tx) dibaca dari `state-YYYY-MM-DD.json`
+  terbaru di `~/workspace/ravenet/` (tanpa jaringan/private key/cookie
+  sesi; modul tidak mengirim tx/record/verify/claim). Tx yang belum
+  tercatat ke backend ditandai menunggu record+verify+claim Edy di
+  wallet app (sesi resmi; sign-in Turnstile + wallet extension-only),
+  dan state basi (>= 2 hari) ditandai apa adanya.
+- **summary** — menjalankan kedua puluh tujuh modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -191,6 +199,7 @@ node src/index.js asentum
 node src/index.js xcroll
 node src/index.js seasons
 node src/index.js vperp
+node src/index.js ravenet
 node src/index.js summary
 ```
 
@@ -298,6 +307,10 @@ target 10), PnL hari itu beserta menang/kalah dan trade terbaik/
 terburuk, equity tUSDC, rank kompetisi testnet-s1, dan volume
 kumulatif terhadap ambang reward referral 10.000 USDC, dari
 `state.json` runner harian (tanpa jaringan).
+Perintah `ravenet` menampilkan tx on-chain harian RaveNet run
+terakhir (selesai/target 7, rincian per aksi dan jaringan) dan berapa
+tx yang belum tercatat ke backend menunggu record+verify+claim Edy,
+dari state harian runner (tanpa jaringan).
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,

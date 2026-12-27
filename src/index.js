@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|asentum|xcroll|seasons|vperp|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|asentum|xcroll|seasons|vperp|ravenet|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
@@ -28,6 +28,7 @@ import { asentumStatus, formatAsentumStatus } from "./asentum.js";
 import { xcrollStatus, formatXcrollStatus } from "./xcroll.js";
 import { seasonsStatus, formatSeasonsStatus } from "./seasons.js";
 import { vperpStatus, formatVperpStatus } from "./vperp.js";
+import { ravenetStatus, formatRavenetStatus } from "./ravenet.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -189,6 +190,12 @@ if (cmd === "vperp") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "ravenet") {
+  const s = ravenetStatus();
+  console.log(formatRavenetStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -226,5 +233,6 @@ Perintah:
   xcroll Status Xcroll (poin/misi/check-in dari catatan run harian)
   seasons Status Seasons (streak check-in Holiday/$SEAS/klaim on hold dari catatan run harian)
   vperp  Status VPERP (trade harian/PnL/equity/rank dari state runner)
+  ravenet Status RaveNet (tx harian multi-testnet/PTS belum tercatat dari state runner)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);

@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kedua puluh enam modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kedua puluh tujuh modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -35,6 +35,7 @@ import { asentumStatus, formatAsentumStatus } from "./asentum.js";
 import { xcrollStatus, formatXcrollStatus } from "./xcroll.js";
 import { seasonsStatus, formatSeasonsStatus } from "./seasons.js";
 import { vperpStatus, formatVperpStatus } from "./vperp.js";
+import { ravenetStatus, formatRavenetStatus } from "./ravenet.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -63,6 +64,7 @@ const MODULES = [
   { key: "xcroll", label: "Xcroll", run: xcrollStatus, format: formatXcrollStatus },
   { key: "seasons", label: "Seasons", run: seasonsStatus, format: formatSeasonsStatus },
   { key: "vperp", label: "VPERP", run: vperpStatus, format: formatVperpStatus },
+  { key: "ravenet", label: "RaveNet", run: ravenetStatus, format: formatRavenetStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -355,6 +357,17 @@ export function collectAlerts(results) {
   if (vp?.latest?.tradesOpen)
     alerts.push(
       `VPERP: ${vp.latest.tradesOpen} posisi MASIH TERBUKA — orphan tanpa monitoring TP/SL lokal?`,
+    );
+  const rn = results.ravenet?.value;
+  if (rn && !rn.latest)
+    alerts.push(`RaveNet: state runner tidak terbaca (${rn.readError})`);
+  if (rn?.latest?.stale)
+    alerts.push(
+      `RaveNet: run terakhir ${rn.latest.day} (${rn.latest.daysSinceLatest} hari lalu) — run harian mungkin terlewat`,
+    );
+  if (rn?.latest?.unrecorded)
+    alerts.push(
+      `RaveNet: ${rn.latest.unrecorded} tx belum tercatat — menunggu record+verify+claim Edy di wallet app`,
     );
   return alerts;
 }
