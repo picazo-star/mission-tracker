@@ -166,7 +166,16 @@ dashboard.
   tercatat ke backend ditandai menunggu record+verify+claim Edy di
   wallet app (sesi resmi; sign-in Turnstile + wallet extension-only),
   dan state basi (>= 2 hari) ditandai apa adanya.
-- **summary** — menjalankan kedua puluh tujuh modul di atas secara paralel dan menampilkan
+- **Blink** — rutinitas harian testnet Solana di app.blink.trade
+  (faucet Deposit, Enable Trading, lalu Spot/Perp/UP-DOWN/Coin
+  Race/Vault jumlah kecil): equity, volume, dan fitur yang dicoba
+  run terakhir dibaca dari catatan run harian cron di
+  `~/workspace/blink/README.md` (tanpa jaringan/login; equity live
+  hanya terbaca lewat sesi browser kode email Privy). Tidak ada
+  poin/quest/referral/snapshot per 27 Des 2026 — bila catatan run
+  menyebutnya tanpa "tidak ada", ditandai untuk dicek; catatan
+  >= 2 hari lalu ditandai BASI dan fitur belum 5/5 apa adanya.
+- **summary** — menjalankan kedua puluh delapan modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -200,6 +209,7 @@ node src/index.js xcroll
 node src/index.js seasons
 node src/index.js vperp
 node src/index.js ravenet
+node src/index.js blink
 node src/index.js summary
 ```
 
@@ -311,6 +321,10 @@ Perintah `ravenet` menampilkan tx on-chain harian RaveNet run
 terakhir (selesai/target 7, rincian per aksi dan jaringan) dan berapa
 tx yang belum tercatat ke backend menunggu record+verify+claim Edy,
 dari state harian runner (tanpa jaringan).
+Perintah `blink` menampilkan run harian Blink terakhir (equity testnet,
+volume, fitur Spot/Perp/UP-DOWN/Coin Race/Vault yang dicoba, selisih
+equity terhadap run sebelumnya) dari catatan run cron; modul tidak
+login, tidak deposit, dan tidak trade.
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,

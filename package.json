@@ -34,6 +34,7 @@
     "seasons": "node src/index.js seasons",
     "vperp": "node src/index.js vperp",
     "ravenet": "node src/index.js ravenet",
+    "blink": "node src/index.js blink",
     "summary": "node src/index.js summary"
   },
   "engines": {
