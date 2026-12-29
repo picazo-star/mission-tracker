@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kedua puluh delapan modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan kedua puluh sembilan modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -37,6 +37,7 @@ import { seasonsStatus, formatSeasonsStatus } from "./seasons.js";
 import { vperpStatus, formatVperpStatus } from "./vperp.js";
 import { ravenetStatus, formatRavenetStatus } from "./ravenet.js";
 import { blinkStatus, formatBlinkStatus } from "./blink.js";
+import { writStatus, formatWritStatus } from "./writ.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -67,6 +68,7 @@ const MODULES = [
   { key: "vperp", label: "VPERP", run: vperpStatus, format: formatVperpStatus },
   { key: "ravenet", label: "RaveNet", run: ravenetStatus, format: formatRavenetStatus },
   { key: "blink", label: "Blink", run: blinkStatus, format: formatBlinkStatus },
+  { key: "writ", label: "Writ.fi", run: writStatus, format: formatWritStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -383,6 +385,17 @@ export function collectAlerts(results) {
   if (bl?.latest?.latest && !bl.latest.latest.featuresComplete)
     alerts.push(
       `Blink: fitur run terakhir ${bl.latest.latest.features.length}/5 — belum lengkap`,
+    );
+  const wr = results.writ?.value;
+  if (wr && !wr.latest)
+    alerts.push(`Writ.fi: state runner tidak terbaca (${wr.readError})`);
+  if (wr?.latest?.stale)
+    alerts.push(
+      `Writ.fi: run terakhir ${wr.latest.latest.date} (${wr.latest.daysSinceLatest} hari lalu) — run harian mungkin terlewat`,
+    );
+  if (wr?.latest?.latest && !wr.latest.latest.complete)
+    alerts.push(
+      `Writ.fi: posisi run terakhir ${wr.latest.latest.count}/${wr.latest.latest.target} — belum lengkap`,
     );
   return alerts;
 }

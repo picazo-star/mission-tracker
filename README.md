@@ -175,7 +175,14 @@ dashboard.
   poin/quest/referral/snapshot per 27 Des 2026 — bila catatan run
   menyebutnya tanpa "tidak ada", ditandai untuk dicek; catatan
   >= 2 hari lalu ditandai BASI dan fitur belum 5/5 apa adanya.
-- **summary** — menjalankan kedua puluh delapan modul di atas secara paralel dan menampilkan
+- **Writ.fi** — opsi BTC testnet GIWA Sepolia (chain 91342): posisi
+  harian runner (maks 6/hari, 0,001 BTC, strike OTM) dibaca dari
+  `~/workspace/writ/state.json` (tanpa jaringan/private key; modul
+  tidak menulis opsi). Put/call, strike, total premi test USDC, dan
+  expiry terdekat dilaporkan apa adanya; posisi < 6/6 dan state basi
+  (>= 2 hari) ditandai. Poin WP live butuh sesi SIWE; quest sosial
+  X 02–11 (800 WP) adalah langkah Edy sendiri.
+- **summary** — menjalankan kedua puluh sembilan modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -210,6 +217,7 @@ node src/index.js seasons
 node src/index.js vperp
 node src/index.js ravenet
 node src/index.js blink
+node src/index.js writ
 node src/index.js summary
 ```
 
@@ -325,6 +333,9 @@ Perintah `blink` menampilkan run harian Blink terakhir (equity testnet,
 volume, fitur Spot/Perp/UP-DOWN/Coin Race/Vault yang dicoba, selisih
 equity terhadap run sebelumnya) dari catatan run cron; modul tidak
 login, tidak deposit, dan tidak trade.
+Perintah `writ` menampilkan posisi opsi BTC Writ.fi run terakhir
+(jumlah terhadap target 6/hari, put/call, strike, total premi, expiry)
+dari state runner harian; modul tidak login dan tidak menulis opsi.
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,
