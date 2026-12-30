@@ -182,7 +182,16 @@ dashboard.
   expiry terdekat dilaporkan apa adanya; posisi < 6/6 dan state basi
   (>= 2 hari) ditandai. Poin WP live butuh sesi SIWE; quest sosial
   X 02–11 (800 WP) adalah langkah Edy sendiri.
-- **summary** — menjalankan kedua puluh sembilan modul di atas secara paralel dan menampilkan
+- **Ammora** — Builder Program GIWA Sepolia (chain 91342): Picazo
+  Launchpad Config #229 (fee 1%); rutinitas harian meluncurkan 1 token
+  di bawah Config itu, membeli sedikit di curve, dan mengklaim fee
+  creator+partner, dibaca dari `~/workspace/ammora/state.json` (tanpa
+  jaringan/private key; modul tidak meluncurkan/membeli/mengklaim).
+  Hari hanya lengkap bila launch+buy+klaim ada dan claimable sesudah
+  klaim 0; total token (termasuk MUSENG awal), total fee terklaim
+  WETH, saldo GIWA, dan state basi (>= 2 hari) dilaporkan apa adanya.
+  Tidak ada quest/poin/snapshot resmi; leaderboard belum terdaftar.
+- **summary** — menjalankan tiga puluh modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -218,6 +227,7 @@ node src/index.js vperp
 node src/index.js ravenet
 node src/index.js blink
 node src/index.js writ
+node src/index.js ammora
 node src/index.js summary
 ```
 
@@ -336,6 +346,10 @@ login, tidak deposit, dan tidak trade.
 Perintah `writ` menampilkan posisi opsi BTC Writ.fi run terakhir
 (jumlah terhadap target 6/hari, put/call, strike, total premi, expiry)
 dari state runner harian; modul tidak login dan tidak menulis opsi.
+Perintah `ammora` menampilkan launch token harian Picazo Launchpad
+terakhir (nama/simbol, kelengkapan launch+buy+klaim fee, fee terklaim
+run itu dan totalnya, saldo GIWA) dari state runner harian; modul
+tidak login dan tidak mengirim transaksi.
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,

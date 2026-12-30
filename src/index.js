@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|asentum|xcroll|seasons|vperp|ravenet|blink|writ|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|asentum|xcroll|seasons|vperp|ravenet|blink|writ|ammora|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
@@ -31,6 +31,7 @@ import { vperpStatus, formatVperpStatus } from "./vperp.js";
 import { ravenetStatus, formatRavenetStatus } from "./ravenet.js";
 import { blinkStatus, formatBlinkStatus } from "./blink.js";
 import { writStatus, formatWritStatus } from "./writ.js";
+import { ammoraStatus, formatAmmoraStatus } from "./ammora.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -210,6 +211,12 @@ if (cmd === "writ") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "ammora") {
+  const s = ammoraStatus();
+  console.log(formatAmmoraStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -250,5 +257,6 @@ Perintah:
   ravenet Status RaveNet (tx harian multi-testnet/PTS belum tercatat dari state runner)
   blink  Status Blink (equity/volume/fitur harian dari catatan run)
   writ   Status Writ.fi (posisi opsi BTC harian GIWA Sepolia dari state runner)
+  ammora Status Ammora (launch token harian Picazo Launchpad + klaim fee dari state runner)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);

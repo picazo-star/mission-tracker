@@ -36,6 +36,7 @@
     "ravenet": "node src/index.js ravenet",
     "blink": "node src/index.js blink",
     "writ": "node src/index.js writ",
+    "ammora": "node src/index.js ammora",
     "summary": "node src/index.js summary"
   },
   "engines": {

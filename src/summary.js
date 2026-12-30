@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan kedua puluh sembilan modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan tiga puluh modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -38,6 +38,7 @@ import { vperpStatus, formatVperpStatus } from "./vperp.js";
 import { ravenetStatus, formatRavenetStatus } from "./ravenet.js";
 import { blinkStatus, formatBlinkStatus } from "./blink.js";
 import { writStatus, formatWritStatus } from "./writ.js";
+import { ammoraStatus, formatAmmoraStatus } from "./ammora.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -69,6 +70,7 @@ const MODULES = [
   { key: "ravenet", label: "RaveNet", run: ravenetStatus, format: formatRavenetStatus },
   { key: "blink", label: "Blink", run: blinkStatus, format: formatBlinkStatus },
   { key: "writ", label: "Writ.fi", run: writStatus, format: formatWritStatus },
+  { key: "ammora", label: "Ammora", run: ammoraStatus, format: formatAmmoraStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -397,6 +399,19 @@ export function collectAlerts(results) {
     alerts.push(
       `Writ.fi: posisi run terakhir ${wr.latest.latest.count}/${wr.latest.latest.target} — belum lengkap`,
     );
+  const am = results.ammora?.value;
+  if (am && !am.latest)
+    alerts.push(`Ammora: state runner tidak terbaca (${am.readError})`);
+  if (am?.latest?.stale)
+    alerts.push(
+      `Ammora: run terakhir ${am.latest.latest.date} (${am.latest.daysSinceLatest} hari lalu) — run harian mungkin terlewat`,
+    );
+  if (am?.latest?.latest && !am.latest.latest.complete)
+    alerts.push(
+      `Ammora: launch harian ${am.latest.latest.symbol ?? "?"} belum lengkap (launch/buy/klaim fee)`,
+    );
+  if (am?.latest?.duplicateDates)
+    alerts.push(`Ammora: ${am.latest.duplicateDates} tanggal duplikat di state runner`);
   return alerts;
 }
 
