@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan tiga puluh modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan tiga puluh satu modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -39,6 +39,7 @@ import { ravenetStatus, formatRavenetStatus } from "./ravenet.js";
 import { blinkStatus, formatBlinkStatus } from "./blink.js";
 import { writStatus, formatWritStatus } from "./writ.js";
 import { ammoraStatus, formatAmmoraStatus } from "./ammora.js";
+import { cancoreStatus, formatCancoreStatus } from "./cancore.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -71,6 +72,7 @@ const MODULES = [
   { key: "blink", label: "Blink", run: blinkStatus, format: formatBlinkStatus },
   { key: "writ", label: "Writ.fi", run: writStatus, format: formatWritStatus },
   { key: "ammora", label: "Ammora", run: ammoraStatus, format: formatAmmoraStatus },
+  { key: "cancore", label: "Cancore Genesis", run: cancoreStatus, format: formatCancoreStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -412,6 +414,21 @@ export function collectAlerts(results) {
     );
   if (am?.latest?.duplicateDates)
     alerts.push(`Ammora: ${am.latest.duplicateDates} tanggal duplikat di state runner`);
+  const cc = results.cancore?.value;
+  if (cc && !cc.latest)
+    alerts.push(`Cancore: catatan pantau mingguan tidak terbaca (${cc.readError})`);
+  if (cc?.latest?.stale)
+    alerts.push(
+      `Cancore: cek terakhir ${cc.latest.latest.date} (${cc.latest.daysSinceCheck} hari lalu) — pantau mingguan mungkin terlewat`,
+    );
+  if (cc?.latest?.daysToNextDrop !== null && cc?.latest?.daysToNextDrop !== undefined && cc.latest.daysToNextDrop <= 1)
+    alerts.push(
+      cc.latest.daysToNextDrop >= 0
+        ? `Cancore: weekly drop ${cc.latest.latest.nextDrop} — poin Genesis Voice/referral masuk saat drop`
+        : `Cancore: weekly drop ${cc.latest.latest.nextDrop} sudah lewat — poin belum terverifikasi di pantau berikutnya`,
+    );
+  if (cc?.latest?.taskDeadlinePassed && cc.latest.latest.taskUnsubmitted)
+    alerts.push("Cancore: task Genesis Voice terakhir lewat tenggat belum disubmit saat dicek");
   return alerts;
 }
 

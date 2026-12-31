@@ -37,6 +37,7 @@
     "blink": "node src/index.js blink",
     "writ": "node src/index.js writ",
     "ammora": "node src/index.js ammora",
+    "cancore": "node src/index.js cancore",
     "summary": "node src/index.js summary"
   },
   "engines": {

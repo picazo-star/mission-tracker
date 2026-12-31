@@ -191,7 +191,14 @@ dashboard.
   klaim 0; total token (termasuk MUSENG awal), total fee terklaim
   WETH, saldo GIWA, dan state basi (>= 2 hari) dilaporkan apa adanya.
   Tidak ada quest/poin/snapshot resmi; leaderboard belum terdaftar.
-- **summary** — menjalankan tiga puluh modul di atas secara paralel dan menampilkan
+- **Cancore Genesis** — program poin mainnet (trading berbayar di-skip
+  sesuai free-only; hanya Genesis Voice/referral yang dipantau): PTS,
+  rank, rincian poin, drop mingguan berikutnya, dan tenggat task
+  Genesis Voice dari catatan pantau mingguan Senin di
+  `~/workspace/cancore/README.md` (tanpa jaringan/sesi; modul tidak
+  trade dan tidak posting X). Cek terakhir >9 hari ditandai BASI;
+  jumlah rincian yang tidak sama dengan total PTS ditandai apa adanya.
+- **summary** — menjalankan tiga puluh satu modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -228,6 +235,7 @@ node src/index.js ravenet
 node src/index.js blink
 node src/index.js writ
 node src/index.js ammora
+node src/index.js cancore
 node src/index.js summary
 ```
 
@@ -350,6 +358,9 @@ Perintah `ammora` menampilkan launch token harian Picazo Launchpad
 terakhir (nama/simbol, kelengkapan launch+buy+klaim fee, fee terklaim
 run itu dan totalnya, saldo GIWA) dari state runner harian; modul
 tidak login dan tidak mengirim transaksi.
+Perintah `cancore` menampilkan PTS/rank/rincian Cancore Genesis dan
+drop mingguan berikutnya dari catatan pantau mingguan; trading mainnet
+berbayar tidak pernah dijalankan modul ini.
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,
