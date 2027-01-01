@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan tiga puluh satu modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan tiga puluh dua modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -40,6 +40,7 @@ import { blinkStatus, formatBlinkStatus } from "./blink.js";
 import { writStatus, formatWritStatus } from "./writ.js";
 import { ammoraStatus, formatAmmoraStatus } from "./ammora.js";
 import { cancoreStatus, formatCancoreStatus } from "./cancore.js";
+import { bullshotStatus, formatBullshotStatus } from "./bullshot.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -73,6 +74,7 @@ const MODULES = [
   { key: "writ", label: "Writ.fi", run: writStatus, format: formatWritStatus },
   { key: "ammora", label: "Ammora", run: ammoraStatus, format: formatAmmoraStatus },
   { key: "cancore", label: "Cancore Genesis", run: cancoreStatus, format: formatCancoreStatus },
+  { key: "bullshot", label: "Bullshot/Bullgem", run: bullshotStatus, format: formatBullshotStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -429,6 +431,19 @@ export function collectAlerts(results) {
     );
   if (cc?.latest?.taskDeadlinePassed && cc.latest.latest.taskUnsubmitted)
     alerts.push("Cancore: task Genesis Voice terakhir lewat tenggat belum disubmit saat dicek");
+  const bs = results.bullshot?.value;
+  if (bs && !bs.latest)
+    alerts.push(`Bullshot: catatan run harian tidak terbaca (${bs.readError})`);
+  if (bs?.latest?.stale)
+    alerts.push(
+      `Bullshot: run terakhir ${bs.latest.latest.date} (${bs.latest.daysSinceLatest} hari lalu) — run harian mungkin terlewat`,
+    );
+  if (bs?.latest?.latest?.loginBlocked)
+    alerts.push(
+      `Bullshot: login TERBLOKIR ${bs.latest.blockedStreak} run berturut-turut (situs guest Not connected) — quest/mining tidak jalan, keadaan terverifikasi terakhir tetap 22 Des 2026`,
+    );
+  if (bs?.latest?.latest?.snapshotAnnounced)
+    alerts.push("Bullshot: SNAPSHOT DIUMUMKAN — hentikan rutinitas harian, laporkan ke Edy");
   return alerts;
 }
 

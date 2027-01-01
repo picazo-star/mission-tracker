@@ -38,6 +38,7 @@
     "writ": "node src/index.js writ",
     "ammora": "node src/index.js ammora",
     "cancore": "node src/index.js cancore",
+    "bullshot": "node src/index.js bullshot",
     "summary": "node src/index.js summary"
   },
   "engines": {

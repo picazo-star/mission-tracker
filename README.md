@@ -198,7 +198,16 @@ dashboard.
   `~/workspace/cancore/README.md` (tanpa jaringan/sesi; modul tidak
   trade dan tidak posting X). Cek terakhir >9 hari ditandai BASI;
   jumlah rincian yang tidak sama dengan total PTS ditandai apa adanya.
-- **summary** — menjalankan tiga puluh satu modul di atas secara paralel dan menampilkan
+- **Bullshot/Bullgem** — misi testnet harian sampai snapshot (QUEST
+  klik-Start + klaim XP, MINING maksimal, akun wallet EOA): run terakhir,
+  rentetan hari login terblokir, dan keadaan akun terakhir terverifikasi
+  (22 Des 2026: Level 3, 397/520 XP, 1.780 GEMS) dibaca dari catatan run
+  harian cron di file memori harian (tanpa jaringan; modul tidak login dan
+  tidak deposit). Login terblokir sejak 23 Des 2026 — pairing WalletConnect
+  disetujui signer lokal tetapi situs tetap guest "Not connected" (dugaan
+  IndexedDB origin rusak) — jadi angka guest Level 1/0 XP tidak pernah
+  dilaporkan sebagai keadaan akun; catatan run >= 2 hari lalu ditandai BASI.
+- **summary** — menjalankan tiga puluh dua modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -236,6 +245,7 @@ node src/index.js blink
 node src/index.js writ
 node src/index.js ammora
 node src/index.js cancore
+node src/index.js bullshot
 node src/index.js summary
 ```
 
@@ -361,6 +371,10 @@ tidak login dan tidak mengirim transaksi.
 Perintah `cancore` menampilkan PTS/rank/rincian Cancore Genesis dan
 drop mingguan berikutnya dari catatan pantau mingguan; trading mainnet
 berbayar tidak pernah dijalankan modul ini.
+Perintah `bullshot` menampilkan run harian Bullshot/Bullgem terakhir
+(status login, pairing WalletConnect yang disetujui, quest/mining jalan
+atau tidak), rentetan hari login terblokir, dan keadaan akun terakhir
+terverifikasi dari catatan run harian; modul tidak login dan tidak deposit.
 Perintah `lithium` menampilkan saldo wallet on-chain di LitVM testnet
 (lithUSDC/lithUSDT/zkLTC + nonce EOA) dan run harian 25 tx terakhir dari
 `daily-log.md` beserta verdict posisi bersih (supply 0, borrow 0,

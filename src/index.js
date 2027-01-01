@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|asentum|xcroll|seasons|vperp|ravenet|blink|writ|ammora|cancore|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|asentum|xcroll|seasons|vperp|ravenet|blink|writ|ammora|cancore|bullshot|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
@@ -33,6 +33,7 @@ import { blinkStatus, formatBlinkStatus } from "./blink.js";
 import { writStatus, formatWritStatus } from "./writ.js";
 import { ammoraStatus, formatAmmoraStatus } from "./ammora.js";
 import { cancoreStatus, formatCancoreStatus } from "./cancore.js";
+import { bullshotStatus, formatBullshotStatus } from "./bullshot.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -224,6 +225,12 @@ if (cmd === "cancore") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "bullshot") {
+  const s = bullshotStatus();
+  console.log(formatBullshotStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -266,5 +273,6 @@ Perintah:
   writ   Status Writ.fi (posisi opsi BTC harian GIWA Sepolia dari state runner)
   ammora Status Ammora (launch token harian Picazo Launchpad + klaim fee dari state runner)
   cancore Status Cancore Genesis (PTS/rank/drop mingguan dari catatan pantau; trading mainnet di-skip)
+  bullshot Status Bullshot/Bullgem (login terblokir/keadaan terverifikasi dari catatan run harian)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);
