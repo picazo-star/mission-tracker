@@ -39,6 +39,7 @@
     "ammora": "node src/index.js ammora",
     "cancore": "node src/index.js cancore",
     "bullshot": "node src/index.js bullshot",
+    "verio": "node src/index.js verio",
     "summary": "node src/index.js summary"
   },
   "engines": {

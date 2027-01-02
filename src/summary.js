@@ -1,5 +1,5 @@
 // Perintah summary — ringkasan gabungan semua modul misi dalam satu tampilan.
-// Menjalankan tiga puluh dua modul status secara paralel (Promise.allSettled) supaya
+// Menjalankan tiga puluh tiga modul status secara paralel (Promise.allSettled) supaya
 // satu modul yang gagal/tidak terjangkau tidak menggagalkan modul lain, dan
 // tiap modul dibatasi MODULE_TIMEOUT_MS (90 dtk) supaya satu modul yang
 // menggantung tidak menahan seluruh ringkasan — modul itu dilaporkan TIMEOUT.
@@ -41,6 +41,7 @@ import { writStatus, formatWritStatus } from "./writ.js";
 import { ammoraStatus, formatAmmoraStatus } from "./ammora.js";
 import { cancoreStatus, formatCancoreStatus } from "./cancore.js";
 import { bullshotStatus, formatBullshotStatus } from "./bullshot.js";
+import { verioStatus, formatVerioStatus } from "./verio.js";
 
 const MODULES = [
   { key: "flop", label: "FLOP testnet", run: flopStatus, format: formatFlopStatus },
@@ -75,6 +76,7 @@ const MODULES = [
   { key: "ammora", label: "Ammora", run: ammoraStatus, format: formatAmmoraStatus },
   { key: "cancore", label: "Cancore Genesis", run: cancoreStatus, format: formatCancoreStatus },
   { key: "bullshot", label: "Bullshot/Bullgem", run: bullshotStatus, format: formatBullshotStatus },
+  { key: "verio", label: "Verio", run: verioStatus, format: formatVerioStatus },
 ];
 
 // Batas waktu per modul di summary: tiap modul sudah punya timeout fetch
@@ -444,6 +446,20 @@ export function collectAlerts(results) {
     );
   if (bs?.latest?.latest?.snapshotAnnounced)
     alerts.push("Bullshot: SNAPSHOT DIUMUMKAN — hentikan rutinitas harian, laporkan ke Edy");
+  const vr = results.verio?.value;
+  if (vr && !vr.latest)
+    alerts.push(`Verio: state runner tidak terbaca (${vr.readError})`);
+  if (vr?.latest?.stale)
+    alerts.push(
+      `Verio: run terakhir ${vr.latest.runDateWib} (${vr.latest.daysSinceRun} hari lalu) — run harian mungkin terlewat`,
+    );
+  if (vr?.latest && !vr.latest.dailyComplete && !vr.latest.stale)
+    alerts.push(
+      `Verio: quest harian ${vr.latest.todayUtc} (UTC) belum lengkap (${Object.entries(vr.latest.dailyToday)
+        .filter(([, done]) => !done)
+        .map(([q]) => q)
+        .join(", ")})`,
+    );
   return alerts;
 }
 

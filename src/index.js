@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mission-tracker — CLI pemantau misi testnet.
-// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|asentum|xcroll|seasons|vperp|ravenet|blink|writ|ammora|cancore|bullshot|summary|help]
+// Pemakaian: node src/index.js [flop|kgiwa|tzero|aura|vapi|pexel|firstprint|dialectica|lithium|loqua|metafishtank|decalabs|gamatiles|polyester|lightchain|asichain|buzzchain|nilly|kenomic|globalmpc|zentraone|crytex|asentum|xcroll|seasons|vperp|ravenet|blink|writ|ammora|cancore|bullshot|verio|summary|help]
 
 import { flopStatus, formatFlopStatus } from "./flop.js";
 import { kgiwaStatus, formatKgiwaStatus } from "./kgiwa.js";
@@ -34,6 +34,7 @@ import { writStatus, formatWritStatus } from "./writ.js";
 import { ammoraStatus, formatAmmoraStatus } from "./ammora.js";
 import { cancoreStatus, formatCancoreStatus } from "./cancore.js";
 import { bullshotStatus, formatBullshotStatus } from "./bullshot.js";
+import { verioStatus, formatVerioStatus } from "./verio.js";
 import { summaryStatus, formatSummaryStatus } from "./summary.js";
 
 const cmd = (process.argv[2] || "help").toLowerCase();
@@ -231,6 +232,12 @@ if (cmd === "bullshot") {
   process.exit(s.ok ? 0 : 1);
 }
 
+if (cmd === "verio") {
+  const s = verioStatus();
+  console.log(formatVerioStatus(s));
+  process.exit(s.ok ? 0 : 1);
+}
+
 if (cmd === "summary") {
   const s = await summaryStatus();
   console.log(formatSummaryStatus(s));
@@ -274,5 +281,6 @@ Perintah:
   ammora Status Ammora (launch token harian Picazo Launchpad + klaim fee dari state runner)
   cancore Status Cancore Genesis (PTS/rank/drop mingguan dari catatan pantau; trading mainnet di-skip)
   bullshot Status Bullshot/Bullgem (login terblokir/keadaan terverifikasi dari catatan run harian)
+  verio  Status Verio (total poin/quest harian/streak check-in dari state runner)
   summary Ringkasan gabungan semua modul + daftar perhatian
   help   Bantuan ini`);

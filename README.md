@@ -207,7 +207,15 @@ dashboard.
   disetujui signer lokal tetapi situs tetap guest "Not connected" (dugaan
   IndexedDB origin rusak) — jadi angka guest Level 1/0 XP tidak pernah
   dilaporkan sebagai keadaan akun; catatan run >= 2 hari lalu ditandai BASI.
-- **summary** — menjalankan tiga puluh dua modul di atas secara paralel dan menampilkan
+- **Verio** — misi poin harian sampai snapshot (wallet EOA, hanya fee
+  jaringan Base; deposit/stake/credits dilarang): total poin beserta
+  rincian quest vs counted, kelengkapan quest harian (check-in on-chain,
+  spotChange, hunt; kunci tanggal UTC), streak check-in, kemajuan
+  fiveFinds, dan publish dataset/model terakhir dibaca dari
+  `~/workspace/verio/state.json` (tanpa jaringan/sesi; modul tidak login
+  dan tidak mengirim transaksi). State >= 2 hari tidak diperbarui
+  ditandai BASI.
+- **summary** — menjalankan tiga puluh tiga modul di atas secara paralel dan menampilkan
   semuanya dalam satu tampilan, plus hitungan modul OK dan daftar "perhatian"
   (aksi tertunda / data tidak tersedia, mis. revoke key vAPI, API poin Tzero
   mati, streak Aura). Satu modul yang gagal tidak menggagalkan modul lain.
@@ -246,6 +254,7 @@ node src/index.js writ
 node src/index.js ammora
 node src/index.js cancore
 node src/index.js bullshot
+node src/index.js verio
 node src/index.js summary
 ```
 
@@ -382,6 +391,12 @@ collateral 0,1 zkLTC per market). Posisi market tidak dibaca via eth_call
 di modul ini karena selector Comet-nya belum terverifikasi di VM — posisi
 diambil dari log harian yang ditulis skrip harian setelah verifikasi
 on-chain, dan dilabeli sebagai "dari log".
+
+Perintah `verio` menampilkan status Verio dari state runner harian:
+total poin (quest + counted), quest harian hari ini, streak check-in
+menuju fiveDays, fiveFinds, dan publish dataset/model terakhir beserta
+gas prove-nya; quest harian yang belum lengkap dan state basi muncul
+sebagai perhatian di `summary`.
 
 ## Pengujian
 
